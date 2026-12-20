@@ -121,14 +121,32 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Point your domain or demo tunnel (e.g., `ngrok http 80`) at Nginx on port `80` rather than the Vite dev server.
 
+To run `ngrok` persistently in the background via `systemd`:
+
+```bash
+# Once, as ec2-user — save your ngrok authtoken
+ngrok config add-authtoken <YOUR_AUTHTOKEN>
+
+# Install and start the systemd unit
+sudo cp deploy/ngrok.service /etc/systemd/system/ngrok.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now ngrok
+
+# Check status, logs, and active public URL
+sudo systemctl status ngrok
+sudo journalctl -u ngrok -f
+curl -s http://127.0.0.1:4040/api/tunnels | grep -o '"public_url":"[^"]*"'
+```
+
 ## Repository Structure
 
 ```text
 baraat/
 ├── README.md
-├── deploy/                      # AWS EC2 Nginx reverse-proxy & systemd unit
+├── deploy/                      # AWS EC2 Nginx reverse-proxy & systemd units
 │   ├── nginx.conf
-│   └── baraat.service
+│   ├── baraat.service
+│   └── ngrok.service
 ├── docs/
 │   ├── architecture.md          # System architecture, ER diagram, templates & API surface
 │   └── problem-space.md         # Domain exploration & MVP wedges

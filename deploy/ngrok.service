@@ -1,0 +1,14 @@
+[Unit]
+Description=ngrok HTTPS Tunnel for Baraat
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ec2-user
+ExecStart=/usr/bin/ngrok http 80 --log=stdout
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
