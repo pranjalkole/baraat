@@ -1,9 +1,12 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Calendar, LogOut, MapPin, Plus, Sparkles, X } from 'lucide-react'
+import { Calendar, LogOut, MapPin, Plus, Snowflake, Sparkles, Trash2, X } from 'lucide-react'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { AlertBanner, EmptyState, LoadingSkeleton } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { clearAuth, getStoredUser, getToken } from '../lib/auth'
-import { formatDateRange, getLocalTodayISO } from '../lib/dates'
+import { formatDateRange, getLocalTodayISO, isWinterShaadiSeason } from '../lib/dates'
+import { formatTemplateName } from '../lib/labels'
 import type { CulturalTemplate, Wedding } from '../lib/types'
 
 export const Route = createFileRoute('/')({
@@ -25,7 +28,24 @@ function WeddingsHomePage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Wedding | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const today = getLocalTodayISO()
+
+  async function confirmDeleteWedding() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    setError(null)
+    try {
+      await apiFetch(`/weddings/${deleteTarget.id}`, { method: 'DELETE' })
+      setWeddings((prev) => prev.filter((w) => w.id !== deleteTarget.id))
+      setDeleteTarget(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete wedding.')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   useEffect(() => {
     if (!showCreate) return
@@ -105,7 +125,7 @@ function WeddingsHomePage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <header className="border-b border-stone-200 bg-white">
+      <header className="border-b border-stone-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-maroon-800 text-amber-200">
@@ -152,66 +172,85 @@ function WeddingsHomePage() {
           </button>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <AlertBanner kind="error">{error}</AlertBanner>}
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-stone-500">Loading weddings...</div>
+          <LoadingSkeleton variant="cards" count={3} label="Loading weddings..." />
         ) : weddings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center">
-            <Sparkles className="mx-auto h-10 w-10 text-saffron-500" />
-            <h3 className="mt-3 text-lg font-semibold text-stone-900">No weddings yet</h3>
-            <p className="mt-1 text-sm text-stone-600">
-              Create your first shaadi and pick a cultural template (Punjabi Sikh/Hindu, Gujarati,
-              Bengali, Tamil, Marwari, South Indian, Nikah, or Custom) with preset events and ritual
-              checklists.
-            </p>
-            <button
-              onClick={() => setShowCreate(true)}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-900"
-            >
-              <Plus className="h-4 w-4" />
-              Create Wedding
-            </button>
-          </div>
+          <EmptyState
+            icon={<Sparkles className="h-5 w-5" />}
+            title="No weddings yet"
+            description="Create your first shaadi and pick a cultural template (Punjabi Sikh/Hindu, Gujarati, Bengali, Tamil, Marwari, South Indian, Nikah, or Custom) with preset events and ritual checklists."
+            actions={
+              <button
+                onClick={() => setShowCreate(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
+              >
+                <Plus className="h-4 w-4" />
+                Create Wedding
+              </button>
+            }
+          />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {weddings.map((w) => {
-              const tpl = templates.find((t) => t.id === w.culture_template)
+              const tplLabel = formatTemplateName(w.culture_template, templates)
               const dateLabel = formatDateRange(w.start_date, w.end_date)
+              const winter = isWinterShaadiSeason(w.start_date, w.end_date)
               return (
-                <Link
+                <div
                   key={w.id}
-                  to="/weddings/$weddingId"
-                  params={{ weddingId: w.id }}
-                  className="group rounded-xl border border-stone-200 bg-white p-5 transition hover:border-saffron-500 hover:shadow-sm"
+                  className="group relative rounded-xl border border-stone-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-saffron-400 hover:shadow-md"
                 >
-                  <div className="mb-3 flex items-start justify-between gap-2">
-                    <h3 className="text-lg font-semibold text-stone-900 group-hover:text-maroon-800">
-                      {w.title}
-                    </h3>
-                    <span className="rounded-full bg-saffron-50 px-2.5 py-0.5 text-xs font-medium text-saffron-600">
-                      {tpl?.name ?? w.culture_template}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5 text-sm text-stone-600">
-                    {w.city && (
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-stone-400" />
-                        {w.city}
+                  <Link
+                    to="/weddings/$weddingId"
+                    params={{ weddingId: w.id }}
+                    className="block pr-7"
+                  >
+                    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="font-display text-lg font-bold tracking-tight text-stone-900 group-hover:text-maroon-800">
+                        {w.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-saffron-50 px-2.5 py-0.5 text-xs font-medium text-saffron-700 ring-1 ring-saffron-200/70">
+                          {tplLabel}
+                        </span>
+                        {winter && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700"
+                            title="Peak winter shaadi season (Nov–Feb)"
+                          >
+                            <Snowflake className="h-3 w-3" />
+                            Winter
+                          </span>
+                        )}
                       </div>
-                    )}
-                    {dateLabel && (
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-4 w-4 text-stone-400" />
-                        {dateLabel}
-                      </div>
-                    )}
-                  </div>
-                </Link>
+                    </div>
+                    <div className="space-y-1.5 text-sm text-stone-600">
+                      {w.city && (
+                        <div className="flex items-center gap-1.5">
+                          <MapPin className="h-4 w-4 text-stone-400" />
+                          {w.city}
+                        </div>
+                      )}
+                      {dateLabel && (
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="h-4 w-4 text-stone-400" />
+                          {dateLabel}
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(w)}
+                    aria-label={`Delete ${w.title}`}
+                    title="Delete wedding"
+                    className="absolute right-2.5 top-2.5 rounded-lg p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600 sm:right-3 sm:top-3 sm:p-1.5"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               )
             })}
           </div>
@@ -229,7 +268,7 @@ function WeddingsHomePage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-wedding-title"
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-6"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 id="create-wedding-title" className="text-lg font-bold text-stone-900">
@@ -239,7 +278,7 @@ function WeddingsHomePage() {
                 type="button"
                 onClick={() => setShowCreate(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100"
+                className="-m-1 rounded-lg p-2 text-stone-500 hover:bg-stone-100 sm:m-0 sm:p-1"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -267,7 +306,7 @@ function WeddingsHomePage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Riya & Arjun"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100"
                 />
               </div>
 
@@ -283,12 +322,12 @@ function WeddingsHomePage() {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Udaipur"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-saffron-600 focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none"
                 />
               </div>
 
               <div>
-                <div className="mb-1 flex items-baseline justify-between gap-2">
+                <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-sm font-medium text-stone-700">Wedding Dates</span>
                   <span className="text-xs text-stone-500">Optional — leave blank if TBD</span>
                 </div>
@@ -312,7 +351,7 @@ function WeddingsHomePage() {
                           setEndDate('')
                         }
                       }}
-                      className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-saffron-600 focus:outline-none"
+                      className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -329,7 +368,7 @@ function WeddingsHomePage() {
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
                       disabled={!startDate}
-                      className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-saffron-600 focus:outline-none disabled:bg-stone-100 disabled:text-stone-400"
+                      className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm disabled:bg-stone-100 disabled:text-stone-400"
                     />
                   </div>
                 </div>
@@ -400,6 +439,16 @@ function WeddingsHomePage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete ${deleteTarget?.title ?? 'wedding'}?`}
+        description="This permanently deletes all events, households, RSVPs, checklists, and hotel rooms for this wedding. This cannot be undone."
+        confirmLabel="Delete wedding"
+        destructive
+        loading={deleting}
+        onConfirm={confirmDeleteWedding}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   )
 }

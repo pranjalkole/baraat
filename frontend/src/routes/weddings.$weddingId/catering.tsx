@@ -10,6 +10,7 @@ import {
   RefreshCw,
   UtensilsCrossed,
 } from 'lucide-react'
+import { EmptyState, LoadingSkeleton, PageHeader } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { formatDateTime } from '../../lib/dates'
 import { DIETARY_META, downloadCateringCsv, parseAllergies } from '../../lib/dietary'
@@ -62,7 +63,15 @@ function CateringPage() {
   }
 
   if (loading && !report) {
-    return <div className="py-12 text-center text-sm text-stone-500">Loading catering counts...</div>
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Catering & Dietary Counts"
+          description="Per-event plate counts update automatically whenever guests RSVP or you edit their dietary preferences."
+        />
+        <LoadingSkeleton variant="dashboard" count={4} label="Loading catering counts..." />
+      </div>
+    )
   }
 
   if (error || !report) {
@@ -86,85 +95,91 @@ function CateringPage() {
   const totalAllergyPlates = report.events.reduce((sum, ev) => sum + ev.allergy_guest_count, 0)
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-stone-900">Catering &amp; Dietary Counts</h2>
-          <p className="text-sm text-stone-600">
-            Per-event plate counts update automatically whenever guests RSVP or you edit their
-            dietary preferences.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            disabled={report.events.length === 0}
-            onClick={() => downloadCateringCsv(wedding?.title ?? 'wedding', report)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-3.5 py-2 text-sm font-semibold text-white hover:bg-maroon-900 disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Catering & Dietary Counts"
+        description="Per-event plate counts update automatically whenever guests RSVP or you edit their dietary preferences."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={load}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              disabled={report.events.length === 0}
+              onClick={() => downloadCateringCsv(wedding?.title ?? 'wedding', report)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900 disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </button>
+          </>
+        }
+      />
 
       {/* Top rollup cards across all events */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-stone-200 bg-white p-4">
+        <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <div className="text-xs font-medium text-stone-500">Total Confirmed Plates</div>
-          <div className="mt-1.5 text-2xl font-bold text-stone-900">{totalPlates}</div>
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-stone-900">{totalPlates}</div>
           <div className="text-xs text-stone-500">
             across {report.events.length} event{report.events.length === 1 ? '' : 's'}
           </div>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <div className="text-xs font-medium text-amber-800">Jain Plates</div>
-          <div className="mt-1.5 text-2xl font-bold text-amber-900">{totalJain}</div>
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-amber-900">{totalJain}</div>
           <div className="text-xs text-amber-700">confirmed across events</div>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <div className="text-xs font-medium text-emerald-800">Vegetarian Plates</div>
-          <div className="mt-1.5 text-2xl font-bold text-emerald-900">{totalVeg}</div>
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-emerald-900">{totalVeg}</div>
           <div className="text-xs text-emerald-700">confirmed across events</div>
         </div>
-        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-rose-800">
+        <div className="rounded-xl border border-red-200 bg-red-50/40 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div className="flex items-center justify-between text-xs font-medium text-red-800">
             <span>Allergy Flags</span>
-            <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+            <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
           </div>
-          <div className="mt-1.5 text-2xl font-bold text-rose-900">{totalAllergyPlates}</div>
-          <div className="text-xs text-rose-700">attending plate-entries w/ allergies</div>
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-red-900">
+            {totalAllergyPlates}
+          </div>
+          <div className="text-xs text-red-700">allergy notes across confirmed events</div>
         </div>
       </div>
 
+      {report.events.length > 0 && (
+        <p className="text-xs text-stone-500">
+          Totals above sum plates across all events (1 guest attending 3 events counts as 3
+          plates).
+        </p>
+      )}
+
       {report.events.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center">
-          <UtensilsCrossed className="mx-auto h-9 w-9 text-saffron-500" />
-          <h3 className="mt-2.5 text-base font-semibold text-stone-900">No events scheduled yet</h3>
-          <p className="mt-1 text-sm text-stone-600">
-            Add events first so Baraat can calculate per-event catering headcounts.
-          </p>
-          <Link
-            to="/weddings/$weddingId/events"
-            params={{ weddingId }}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-900"
-          >
-            Go to Events
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+        <EmptyState
+          icon={<UtensilsCrossed className="h-5 w-5" />}
+          title="No events scheduled yet"
+          description="Add events first so Baraat can calculate per-event catering headcounts."
+          actions={
+            <Link
+              to="/weddings/$weddingId/events"
+              params={{ weddingId }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
+            >
+              Go to Events
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          }
+        />
       ) : (
         <>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-stone-900">Per-Event Catering Matrix</h3>
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-stone-600">
               <input
@@ -177,11 +192,13 @@ function CateringPage() {
             </label>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <table className="min-w-full divide-y divide-stone-200 text-left text-sm">
               <thead className="bg-stone-50 text-xs font-semibold uppercase tracking-wide text-stone-500">
                 <tr>
-                  <th className="sticky left-0 z-10 bg-stone-50 px-4 py-3">Event</th>
+                  <th className="sticky left-0 z-10 max-w-[155px] border-r border-stone-200/70 bg-stone-50 px-3 py-3 sm:max-w-none sm:px-4">
+                    Event
+                  </th>
                   <th className="px-3 py-3 text-right">Confirmed</th>
                   <th className="px-3 py-3 text-right">Jain</th>
                   <th className="px-3 py-3 text-right">Veg</th>
@@ -189,7 +206,12 @@ function CateringPage() {
                   <th className="px-3 py-3 text-right">Egg</th>
                   <th className="px-3 py-3 text-right">Non-Veg</th>
                   <th className="px-3 py-3 text-right">Other</th>
-                  <th className="px-3 py-3 text-right">Unset</th>
+                  <th
+                    className="px-3 py-3 text-right"
+                    title="Attending guests who haven't chosen a meal preference yet"
+                  >
+                    Unspecified
+                  </th>
                   <th className="px-3 py-3 text-right">Allergies</th>
                 </tr>
               </thead>
@@ -370,8 +392,8 @@ function CateringMatrixRow({
   )
 
   return (
-    <tr className="hover:bg-stone-50/70">
-      <td className="sticky left-0 z-10 bg-white px-4 py-3">
+    <tr className="group hover:bg-stone-50/70">
+      <td className="sticky left-0 z-10 max-w-[155px] border-r border-stone-100 bg-white px-3 py-3 transition-colors group-hover:bg-stone-50 sm:max-w-none sm:px-4">
         <div className="font-semibold text-stone-900">{ev.event_name}</div>
         <div className="flex items-center gap-1 text-xs text-stone-500">
           <Calendar className="h-3 w-3 text-stone-400" />

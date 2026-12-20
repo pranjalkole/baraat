@@ -64,14 +64,14 @@ function LoginPage() {
         <div className="order-2 md:order-1">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-saffron-100 bg-white px-3 py-1 text-xs font-medium text-maroon-800 shadow-xs">
             <Sparkles className="h-3.5 w-3.5 text-saffron-500" />
-            Shaadi Planning Hub
+            Winter Shaadi Planning Hub
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-maroon-900 sm:text-4xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-maroon-900 sm:text-4xl">
             Organize every event, family, and room in one place.
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-stone-600">
-            Built for multi-day South Asian weddings. Manage guest lists by household, track
-            per-event RSVPs, and coordinate hotel stays without messy spreadsheets.
+            Built for peak winter South Asian weddings (Nov–Feb). Coordinate multi-day events,
+            household RSVPs, winter travel arrivals, and hotel stays without messy spreadsheets.
           </p>
 
           <div className="mt-6 space-y-4">
@@ -94,12 +94,14 @@ function LoginPage() {
           </div>
         </div>
 
-        <div className="order-1 w-full rounded-2xl border border-stone-200 bg-white p-7 shadow-sm sm:p-8 md:order-2">
+        <div className="order-1 w-full rounded-2xl border border-stone-200/80 bg-white p-5 shadow-md sm:p-8 md:order-2">
           <div className="mb-5 text-center">
             <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-maroon-800 text-amber-200">
               <Sparkles className="h-5 w-5" />
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-maroon-900">Baraat</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-maroon-900">
+              Baraat
+            </h2>
             <p className="mt-1 text-xs text-stone-600">
               For wedding hosts &amp; planners. Invited guests use their personal RSVP link — no
               login required.
@@ -146,7 +148,7 @@ function LoginPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Priya Sharma"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100 sm:text-sm"
                 />
               </div>
             )}
@@ -162,7 +164,7 @@ function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100 sm:text-sm"
               />
             </div>
 
@@ -179,13 +181,13 @@ function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 6 characters"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 pr-10 text-sm focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 pr-11 text-base focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100 sm:pr-10 sm:text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-stone-400 hover:text-stone-700"
+                  className="absolute inset-y-0 right-0 flex items-center px-3.5 text-stone-400 hover:text-stone-700 sm:px-3"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

@@ -283,3 +283,19 @@ export interface ImportGuestsResponse {
   guests_created: number
   guests_skipped: number
 }
+
+export interface HouseholdInvitesUpdate {
+  household_id: string
+  event_ids: string[]
+}
+
+export interface BatchSetInvitesResponse {
+  updated_households: number
+  invites: Record<string, string[]>
+}
+
+export interface SaveHouseholdResponse {
+  household: Household
+  guests: Guest[]
+  rsvps: Rsvp[]
+}

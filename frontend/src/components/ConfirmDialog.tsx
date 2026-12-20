@@ -47,7 +47,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
-        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-4 shadow-xl sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <h3 id="confirm-dialog-title" className="text-base font-bold text-stone-900">
@@ -58,7 +58,7 @@ export function ConfirmDialog({
             onClick={onCancel}
             disabled={loading}
             aria-label="Close dialog"
-            className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 disabled:opacity-50"
+            className="-m-1 shrink-0 rounded-lg p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700 disabled:opacity-50 sm:m-0 sm:p-1"
           >
             <X className="h-4 w-4" />
           </button>

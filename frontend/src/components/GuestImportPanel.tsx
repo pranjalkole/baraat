@@ -249,6 +249,37 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
         </button>
       </div>
 
+      {/* Step Indicator */}
+      <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-stone-500">
+        <span
+          className={`rounded-full px-2 py-0.5 ${
+            !currentSheet ? 'bg-maroon-800 text-white' : 'bg-emerald-50 text-emerald-700'
+          }`}
+        >
+          1. Choose source
+        </span>
+        <span aria-hidden="true">→</span>
+        <span
+          className={`rounded-full px-2 py-0.5 ${
+            currentSheet && !importStatus
+              ? 'bg-maroon-800 text-white'
+              : importStatus
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-stone-100 text-stone-500'
+          }`}
+        >
+          2. Match columns &amp; preview
+        </span>
+        <span aria-hidden="true">→</span>
+        <span
+          className={`rounded-full px-2 py-0.5 ${
+            importStatus ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-500'
+          }`}
+        >
+          3. Import
+        </span>
+      </div>
+
       {/* Source Tabs */}
       <div className="flex flex-wrap gap-1.5 rounded-lg bg-stone-100 p-1 text-xs font-medium">
         <button
@@ -375,7 +406,7 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
             value={pasteText}
             onChange={(e) => handleParsePaste(e.target.value)}
             placeholder={SAMPLE_SPREADSHEET_TEXT}
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-xs focus:border-saffron-600 focus:outline-none"
+            className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-base sm:text-xs"
           />
         </div>
       )}
@@ -396,7 +427,7 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
               value={sheetUrl}
               onChange={(e) => setSheetUrl(e.target.value)}
               placeholder="https://docs.google.com/spreadsheets/d/..."
-              className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-saffron-600 focus:outline-none"
+              className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm"
             />
             <button
               type="button"
@@ -434,7 +465,7 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
                     id="sheet-select"
                     value={activeSheetIdx}
                     onChange={(e) => handleSelectSheet(Number(e.target.value))}
-                    className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs"
+                    className="rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-base sm:py-1 sm:text-xs"
                   >
                     {sheets.map((s, idx) => (
                       <option key={s.name} value={idx}>
@@ -479,7 +510,7 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
                     const val = e.target.value === '' ? null : Number(e.target.value)
                     setMapping((prev) => ({ ...prev, [field.key]: val }))
                   }}
-                  className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                  className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-base sm:py-1.5 sm:text-xs"
                 >
                   <option value="">— Skip —</option>
                   {columnOptions.map((col) => (

@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { BedDouble, Plane, Plus, Trash2 } from 'lucide-react'
+import { BedDouble, Plane, Plus, Trash2, X } from 'lucide-react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { AlertBanner, EmptyState, LoadingSkeleton, PageHeader } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { formatDateTime } from '../../lib/dates'
 import type { HouseholdDetail, RoomDetail } from '../../lib/types'
@@ -122,21 +123,77 @@ function HospitalityPage() {
     .sort((a, b) => (a.arrival_at || '9999').localeCompare(b.arrival_at || '9999'))
 
   const needsRoomCount = households.filter((h) => h.needs_accommodation === 1).length
+  const unassignedNeedsRoomCount = households.filter(
+    (h) => h.needs_accommodation === 1 && (assignedRoomsByHousehold.get(h.id) ?? []).length === 0,
+  ).length
+  const totalCapacity = rooms.reduce((sum, r) => sum + r.capacity, 0)
+  const totalAssignedGuests = rooms.reduce((sum, r) => sum + r.assigned_guest_count, 0)
 
   if (loading) {
-    return <div className="py-10 text-center text-sm text-stone-500">Loading hospitality...</div>
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Hospitality & Room Blocks"
+          description="Track guest arrivals, travel modes, and hotel room assignments in one place."
+        />
+        <LoadingSkeleton variant="dashboard" count={4} label="Loading hospitality..." />
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-5">
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
-        >
-          {error}
+    <div className="space-y-6">
+      <PageHeader
+        title="Hospitality & Room Blocks"
+        description="Track guest arrivals, travel modes, and hotel room assignments in one place."
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowAdd((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
+          >
+            <Plus className="h-4 w-4" />
+            Add Room
+          </button>
+        }
+      />
+
+      {/* Compact Hospitality Summary Bar */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div className="text-xs font-medium text-stone-500">Hotel Rooms</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-stone-900">{rooms.length}</div>
         </div>
-      )}
+        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div className="text-xs font-medium text-stone-500">Beds Assigned</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-stone-900">
+            {totalAssignedGuests}
+            <span className="text-sm font-normal text-stone-500"> / {totalCapacity}</span>
+          </div>
+        </div>
+        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div className="text-xs font-medium text-stone-500">Families Requesting Stay</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-stone-900">{needsRoomCount}</div>
+        </div>
+        <div
+          className={`rounded-xl border px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
+            unassignedNeedsRoomCount > 0
+              ? 'border-saffron-200 bg-saffron-50/70'
+              : 'border-emerald-200 bg-emerald-50/50'
+          }`}
+        >
+          <div className="text-xs font-medium text-stone-600">Still Unassigned</div>
+          <div
+            className={`mt-1 text-xl font-bold tabular-nums ${
+              unassignedNeedsRoomCount > 0 ? 'text-maroon-900' : 'text-emerald-800'
+            }`}
+          >
+            {unassignedNeedsRoomCount}
+          </div>
+        </div>
+      </div>
+
+      {error && <AlertBanner kind="error">{error}</AlertBanner>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Arrivals & Travel */}
@@ -172,8 +229,8 @@ function HospitalityPage() {
                             {assignedRooms.map((r) => `#${r.room_number}`).join(', ')}
                           </span>
                         ) : hh.needs_accommodation === 1 ? (
-                          <span className="rounded-full bg-saffron-50 px-2 py-0.5 text-[11px] font-medium text-saffron-600">
-                            Needs room
+                          <span className="rounded-full bg-saffron-50 px-2 py-0.5 text-[11px] font-medium text-saffron-700 ring-1 ring-saffron-200/70">
+                            Unassigned
                           </span>
                         ) : null}
                       </div>
@@ -193,19 +250,9 @@ function HospitalityPage() {
 
         {/* Hotel Rooms */}
         <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <BedDouble className="h-5 w-5 text-maroon-800" />
-              <h2 className="text-lg font-bold text-stone-900">Room Blocks</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowAdd((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg bg-maroon-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-maroon-900"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Room
-            </button>
+          <div className="flex items-center gap-2">
+            <BedDouble className="h-5 w-5 text-maroon-800" />
+            <h2 className="text-lg font-bold text-stone-900">Room Blocks</h2>
           </div>
 
           {rooms.length > 0 && needsRoomCount > 0 && (
@@ -236,7 +283,7 @@ function HospitalityPage() {
                     value={hotelName}
                     onChange={(e) => setHotelName(e.target.value)}
                     placeholder="The Grand Palace"
-                    className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                   />
                 </div>
                 <div>
@@ -249,7 +296,7 @@ function HospitalityPage() {
                     value={roomNumber}
                     onChange={(e) => setRoomNumber(e.target.value)}
                     placeholder="e.g. 401"
-                    className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                   />
                 </div>
                 <div>
@@ -260,7 +307,7 @@ function HospitalityPage() {
                     id="room-type"
                     value={roomType}
                     onChange={(e) => setRoomType(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                   >
                     <option value="single">Single</option>
                     <option value="double">Double</option>
@@ -278,7 +325,7 @@ function HospitalityPage() {
                     min={1}
                     value={capacity}
                     onChange={(e) => setCapacity(Number(e.target.value))}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                   />
                 </div>
               </div>
@@ -302,21 +349,21 @@ function HospitalityPage() {
           )}
 
           {rooms.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center">
-              <BedDouble className="mx-auto h-8 w-8 text-maroon-800/70" />
-              <p className="mt-2 text-sm font-medium text-stone-900">No hotel rooms added yet</p>
-              <p className="mt-1 text-xs text-stone-600">
-                Add your room block to start assigning out-of-town families.
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowAdd(true)}
-                className="mt-4 inline-flex items-center gap-1 rounded-lg bg-maroon-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-maroon-900"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Room
-              </button>
-            </div>
+            <EmptyState
+              icon={<BedDouble className="h-5 w-5" />}
+              title="No hotel rooms added yet"
+              description="Add your room block to start assigning out-of-town families."
+              actions={
+                <button
+                  type="button"
+                  onClick={() => setShowAdd(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-maroon-900"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Room
+                </button>
+              }
+            />
           ) : (
             <div className="space-y-3">
               {rooms.map((room) => {
@@ -327,17 +374,17 @@ function HospitalityPage() {
                     ? Math.min(100, Math.round((room.assigned_guest_count / room.capacity) * 100))
                     : 0
 
-                const pickerHouseholds = [...households]
+                const assignedHouseholds = room.assigned_household_ids
+                  .map((id) => households.find((h) => h.id === id))
+                  .filter((h): h is HouseholdDetail => Boolean(h))
+
+                const availableHouseholds = [...households]
                   .filter(
                     (hh) =>
-                      !onlyNeedsRoom ||
-                      hh.needs_accommodation === 1 ||
-                      room.assigned_household_ids.includes(hh.id),
+                      !room.assigned_household_ids.includes(hh.id) &&
+                      (!onlyNeedsRoom || hh.needs_accommodation === 1),
                   )
                   .sort((a, b) => {
-                    const aHere = room.assigned_household_ids.includes(a.id) ? 0 : 1
-                    const bHere = room.assigned_household_ids.includes(b.id) ? 0 : 1
-                    if (aHere !== bHere) return aHere - bHere
                     const aNeeds = a.needs_accommodation === 1 ? 0 : 1
                     const bNeeds = b.needs_accommodation === 1 ? 0 : 1
                     if (aNeeds !== bNeeds) return aNeeds - bNeeds
@@ -371,7 +418,7 @@ function HospitalityPage() {
                         type="button"
                         onClick={() => setDeleteTarget(room)}
                         aria-label={`Delete ${room.hotel_name} room ${room.room_number}`}
-                        className="rounded-lg p-1 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                        className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600 sm:p-1"
                         title="Delete room"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -387,42 +434,71 @@ function HospitalityPage() {
                       />
                     </div>
 
-                    {pickerHouseholds.length > 0 && (
+                    {assignedHouseholds.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {pickerHouseholds.map((hh) => {
-                          const assigned = room.assigned_household_ids.includes(hh.id)
-                          const otherRooms = (assignedRoomsByHousehold.get(hh.id) ?? []).filter(
-                            (r) => r.id !== room.id,
-                          )
-                          return (
+                        {assignedHouseholds.map((hh) => (
+                          <span
+                            key={hh.id}
+                            className="inline-flex items-center gap-1 rounded-md bg-maroon-800 px-2 py-0.5 text-xs font-medium text-white"
+                          >
+                            <span>
+                              {hh.name} ({hh.guests.length})
+                            </span>
                             <button
-                              key={hh.id}
                               type="button"
                               onClick={() => toggleAssignment(room, hh.id)}
-                              title={
-                                otherRooms.length > 0
-                                  ? `Also assigned to ${otherRooms.map((r) => `#${r.room_number}`).join(', ')}`
-                                  : hh.needs_accommodation === 1
-                                    ? 'Requested hotel accommodation'
-                                    : undefined
-                              }
-                              className={`rounded-md border px-2 py-0.5 text-xs transition ${
-                                assigned
-                                  ? 'border-maroon-800 bg-maroon-800 text-white'
-                                  : hh.needs_accommodation === 1 && otherRooms.length === 0
-                                    ? 'border-saffron-500 bg-saffron-50 text-maroon-900 hover:bg-saffron-100'
-                                    : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-stone-400'
-                              }`}
+                              aria-label={`Remove ${hh.name} from room ${room.room_number}`}
+                              title="Unassign household"
+                              className="-m-0.5 rounded p-1.5 text-white/80 hover:bg-white/15 hover:text-white sm:m-0 sm:p-0.5"
                             >
-                              {hh.name} ({hh.guests.length})
-                              {!assigned && otherRooms.length > 0 && (
-                                <span className="ml-1 text-[10px] opacity-75">
-                                  · In #{otherRooms[0].room_number}
-                                </span>
-                              )}
+                              <X className="h-3 w-3" />
                             </button>
-                          )
-                        })}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {households.length > 0 && (
+                      <div className="mt-3">
+                        <select
+                          aria-label={`Assign a household to ${room.hotel_name} room ${room.room_number}`}
+                          value=""
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              void toggleAssignment(room, e.target.value)
+                            }
+                          }}
+                          disabled={availableHouseholds.length === 0}
+                          className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2 text-base text-stone-700 disabled:text-stone-400 sm:py-1.5 sm:text-xs"
+                        >
+                          <option value="">
+                            {availableHouseholds.length === 0
+                              ? onlyNeedsRoom
+                                ? 'No unassigned families requesting rooms'
+                                : 'All households already assigned here'
+                              : '+ Assign household to this room…'}
+                          </option>
+                          {availableHouseholds.map((hh) => {
+                            const otherRooms = (assignedRoomsByHousehold.get(hh.id) ?? []).filter(
+                              (r) => r.id !== room.id,
+                            )
+                            const needsTag =
+                              hh.needs_accommodation === 1 && otherRooms.length === 0
+                                ? ' [Needs room]'
+                                : ''
+                            const inTag =
+                              otherRooms.length > 0
+                                ? ` · In #${otherRooms.map((r) => r.room_number).join(', #')}`
+                                : ''
+                            return (
+                              <option key={hh.id} value={hh.id}>
+                                {hh.name} ({hh.guests.length} guest{hh.guests.length === 1 ? '' : 's'})
+                                {needsTag}
+                                {inTag}
+                              </option>
+                            )
+                          })}
+                        </select>
                       </div>
                     )}
                   </div>

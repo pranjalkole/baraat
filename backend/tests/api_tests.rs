@@ -1056,3 +1056,170 @@ async fn regional_templates_and_checklists_flow() {
     let resp = test::call_service(&app, req).await;
     assert_eq!(resp.status(), 204);
 }
+
+#[actix_web::test]
+async fn test_batch_invites_and_save_household_transaction() {
+    let pool = init_pool("sqlite::memory:").await.unwrap();
+    let config = test_config();
+
+    let app = test::init_service(
+        App::new()
+            .app_data(web::Data::new(pool))
+            .app_data(web::Data::new(config))
+            .configure(configure_api),
+    )
+    .await;
+
+    // Register owner
+    let req = test::TestRequest::post()
+        .uri("/api/auth/register")
+        .set_json(json!({
+            "email": "batch@baraat.test",
+            "password": "password123",
+            "name": "Meera"
+        }))
+        .to_request();
+    let auth: Value = test::call_and_read_body_json(&app, req).await;
+    let token = auth["token"].as_str().unwrap().to_string();
+
+    // Create wedding with events
+    let req = test::TestRequest::post()
+        .uri("/api/weddings")
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "title": "Batch Wedding",
+            "culture_template": "gujarati",
+            "seed_template_events": true
+        }))
+        .to_request();
+    let wedding: Value = test::call_and_read_body_json(&app, req).await;
+    let wedding_id = wedding["id"].as_str().unwrap().to_string();
+
+    let req = test::TestRequest::get()
+        .uri(&format!("/api/weddings/{wedding_id}/events"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .to_request();
+    let events: Vec<Value> = test::call_and_read_body_json(&app, req).await;
+    let ev1 = events[0]["id"].as_str().unwrap().to_string();
+    let ev2 = events[1]["id"].as_str().unwrap().to_string();
+
+    // Create two households
+    let req = test::TestRequest::post()
+        .uri(&format!("/api/weddings/{wedding_id}/households"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "name": "Sharma Family",
+            "side": "bride",
+            "guests": [
+                { "full_name": "Rajesh Sharma", "is_child": false },
+                { "full_name": "Rhea Sharma", "is_child": true }
+            ],
+            "invited_event_ids": [ev1]
+        }))
+        .to_request();
+    let hh1: Value = test::call_and_read_body_json(&app, req).await;
+    let hh1_id = hh1["id"].as_str().unwrap().to_string();
+    let rhea_id = hh1["guests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|g| g["full_name"] == "Rhea Sharma")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let rajesh_id = hh1["guests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|g| g["full_name"] == "Rajesh Sharma")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let req = test::TestRequest::post()
+        .uri(&format!("/api/weddings/{wedding_id}/households"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "name": "Verma Family",
+            "side": "groom",
+            "guests": [{ "full_name": "Anil Verma", "is_child": false }],
+            "invited_event_ids": []
+        }))
+        .to_request();
+    let hh2: Value = test::call_and_read_body_json(&app, req).await;
+    let hh2_id = hh2["id"].as_str().unwrap().to_string();
+
+    // 1. Batch invite update across both households in one call
+    let req = test::TestRequest::put()
+        .uri(&format!("/api/weddings/{wedding_id}/invites"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "updates": [
+                { "household_id": hh1_id, "event_ids": [ev1, ev2, "nonexistent-ev"] },
+                { "household_id": hh2_id, "event_ids": [ev2] },
+                { "household_id": "nonexistent-hh", "event_ids": [ev1] }
+            ]
+        }))
+        .to_request();
+    let batch_res: Value = test::call_and_read_body_json(&app, req).await;
+    assert_eq!(batch_res["updated_households"], 2);
+    assert_eq!(batch_res["invites"][&hh1_id].as_array().unwrap().len(), 2);
+    assert_eq!(batch_res["invites"][&hh2_id].as_array().unwrap().len(), 1);
+
+    // 2. Atomic save_household: update name, remove Rhea, update Rajesh dietary, add Kabir
+    let req = test::TestRequest::put()
+        .uri(&format!("/api/weddings/{wedding_id}/households/{hh1_id}/save"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "name": "Sharma Household",
+            "side": "bride",
+            "vip_tier": "vip",
+            "phone": "+919999988888",
+            "needs_accommodation": true,
+            "add_guests": [
+                { "full_name": "Kabir Sharma", "is_child": true, "dietary_pref": "jain" }
+            ],
+            "remove_guest_ids": [rhea_id],
+            "dietary_updates": [
+                {
+                    "guest_id": rajesh_id,
+                    "dietary_pref": "vegetarian",
+                    "allergies": "Peanuts",
+                    "dietary_notes": "No spicy food"
+                }
+            ]
+        }))
+        .to_request();
+    let saved: Value = test::call_and_read_body_json(&app, req).await;
+    assert_eq!(saved["household"]["name"], "Sharma Household");
+    assert_eq!(saved["household"]["vip_tier"], "vip");
+    assert_eq!(saved["household"]["needs_accommodation"], 1);
+
+    let guests = saved["guests"].as_array().unwrap();
+    assert_eq!(guests.len(), 2);
+    assert!(guests.iter().all(|g| g["full_name"] != "Rhea Sharma"));
+    let rajesh = guests
+        .iter()
+        .find(|g| g["full_name"] == "Rajesh Sharma")
+        .unwrap();
+    assert_eq!(rajesh["dietary_pref"], "vegetarian");
+    assert_eq!(rajesh["allergies"], "Peanuts");
+    let kabir = guests
+        .iter()
+        .find(|g| g["full_name"] == "Kabir Sharma")
+        .unwrap();
+    assert_eq!(kabir["dietary_pref"], "jain");
+    assert_eq!(kabir["is_child"], 1);
+
+    // Kabir should have pending RSVPs seeded for both invited events (ev1 & ev2)
+    let kabir_id = kabir["id"].as_str().unwrap();
+    let kabir_rsvps: Vec<&Value> = saved["rsvps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["guest_id"] == kabir_id)
+        .collect();
+    assert_eq!(kabir_rsvps.len(), 2);
+}

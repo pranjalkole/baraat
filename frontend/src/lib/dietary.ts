@@ -34,15 +34,15 @@ export const DIETARY_OPTIONS: DietaryMeta[] = [
     value: 'eggetarian',
     label: 'Eggetarian',
     shortLabel: 'Egg',
-    badgeClass: 'bg-yellow-50 text-yellow-800 border-yellow-200',
-    pillActiveClass: 'bg-yellow-600 text-white border-yellow-600',
+    badgeClass: 'bg-yellow-50 text-yellow-900 border-yellow-300',
+    pillActiveClass: 'bg-yellow-100 text-yellow-900 border-yellow-500 ring-1 ring-yellow-300',
   },
   {
     value: 'non_veg',
     label: 'Non-Veg',
     shortLabel: 'Non-Veg',
     badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
-    pillActiveClass: 'bg-rose-600 text-white border-rose-600',
+    pillActiveClass: 'bg-rose-700 text-white border-rose-700',
   },
   {
     value: 'other',

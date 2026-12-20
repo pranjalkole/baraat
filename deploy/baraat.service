@@ -1,0 +1,15 @@
+[Unit]
+Description=Baraat Wedding Planner API (Rust / Actix Web)
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/opt/baraat/backend
+EnvironmentFile=/opt/baraat/backend/.env
+ExecStart=/opt/baraat/backend/target/release/baraat-backend
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

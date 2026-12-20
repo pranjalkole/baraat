@@ -2,6 +2,10 @@
 
 Baraat is a web application for planning South Asian weddings (*shaadis*), built around multi-event schedules, household-first guest management, zero-login WhatsApp-friendly RSVPs, dietary & catering reports, ritual/*samagri* checklists, and hospitality room allocation.
 
+## Why Winter *Shaadi* Season?
+
+Peak South Asian wedding season runs through **winter (November–February)**. Families and planners have to juggle 4–8 multi-day events, hundreds of guests invited by household, winter fog/flight arrival delays, heated hotel room blocks, warm evening catering/dietary needs (Jain, Veg, Vegan, Eggetarian, Non-Veg, allergies), and older relatives who coordinate exclusively on WhatsApp. Baraat replaces chaotic spreadsheets with a single calm workspace and automatically highlights **Winter *Shaadi* Logistics** whenever a wedding's dates fall in Nov–Feb.
+
 ## Features
 
 - **Modular Cultural Templates (10 packs):** Seed events and ritual/*samagri* checklists for `punjabi_sikh`, `punjabi_hindu`, `gujarati`, `bengali`, `tamil`, `marwari`, `south_indian`, `nikah`, `hindu_classic`, or `custom` — and compose multiple packs for fusion weddings.
@@ -22,7 +26,7 @@ Baraat is a web application for planning South Asian weddings (*shaadis*), built
 ## Prerequisites
 
 - [Rust](https://rustup.rs/) toolchain (edition 2021)
-- [Node.js](https://nodejs.org/) & `npm`
+- [Node.js](https://nodejs.org/) (`>= 20`) & `npm`
 
 ## Quick Start
 
@@ -79,11 +83,52 @@ Try out the spreadsheet importer in the **Guests & RSVPs** tab using the fixture
 - `guests-simple.xlsx` — single-sheet Excel workbook
 - `guests-multi-sheet.xlsx` — multi-sheet Excel workbook
 
+## AWS EC2 Deployment (Nginx + systemd)
+
+Baraat is sized for a single **AWS EC2 `t3.micro` (Free Tier)** instance running **Amazon Linux** in **`ap-south-1` (Mumbai)** — keeping latency low for users in India while keeping memory footprint minimal (compiled Rust binary + SQLite + static React bundle).
+
+Deployment artifacts live in [`deploy/`](deploy/):
+
+- [`deploy/nginx.conf`](deploy/nginx.conf) — serves the built SPA from `/var/www/baraat` with `try_files` fallback and reverse-proxies `/api/` to `http://127.0.0.1:8080`.
+- [`deploy/baraat.service`](deploy/baraat.service) — `systemd` unit managing the compiled Rust release binary.
+
+Build the frontend bundle locally and upload it to `/var/www/baraat` — Nginx serves the static files directly, so Node.js is not required on the EC2 instance (avoiding `@tailwindcss/oxide` native binding / `glibc` issues on Amazon Linux and keeping `t3.micro` memory usage minimal).
+
+```bash
+# On your local machine — build frontend static bundle
+cd frontend && npm ci && npm run build
+
+# Upload dist/ to EC2 (replace <key.pem> and <ec2-host>)
+scp -i <key.pem> -r dist/* ec2-user@<ec2-host>:/tmp/baraat-dist/
+# Or with rsync (recommended for repeat deploys):
+# rsync -avz --delete -e "ssh -i <key.pem>" dist/ ec2-user@<ec2-host>:/tmp/baraat-dist/
+
+# On EC2 — replace /var/www/baraat cleanly (removes stale hashed assets)
+sudo mkdir -p /var/www/baraat
+sudo rm -rf /var/www/baraat/*
+sudo mv /tmp/baraat-dist/* /var/www/baraat/
+sudo rmdir /tmp/baraat-dist
+
+# On EC2 — build backend release binary
+cd /opt/baraat/backend && cargo build --release
+
+# Install systemd unit & Nginx config
+sudo cp ../deploy/baraat.service /etc/systemd/system/baraat.service
+sudo cp ../deploy/nginx.conf /etc/nginx/conf.d/baraat.conf
+sudo systemctl enable --now baraat
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Point your domain or demo tunnel (e.g., `ngrok http 80`) at Nginx on port `80` rather than the Vite dev server.
+
 ## Repository Structure
 
 ```text
 baraat/
 ├── README.md
+├── deploy/                      # AWS EC2 Nginx reverse-proxy & systemd unit
+│   ├── nginx.conf
+│   └── baraat.service
 ├── docs/
 │   ├── architecture.md          # System architecture, ER diagram, templates & API surface
 │   └── problem-space.md         # Domain exploration & MVP wedges

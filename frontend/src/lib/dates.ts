@@ -94,3 +94,21 @@ export function formatDateTime(iso: string | null): string | null {
 
   return `${datePart} · ${timePart}`
 }
+
+/**
+ * Returns true if a wedding's start or end date falls in peak South Asian
+ * winter shaadi season (November through February).
+ */
+export function isWinterShaadiSeason(start: string | null, end: string | null): boolean {
+  const dates = [start, end].filter((d): d is string => Boolean(d))
+  if (dates.length === 0) return false
+  for (const iso of dates) {
+    const parsed = parseDateOnly(iso)
+    if (!parsed) continue
+    const month = parsed.getMonth() // 0 = Jan, 1 = Feb, 10 = Nov, 11 = Dec
+    if (month === 10 || month === 11 || month === 0 || month === 1) {
+      return true
+    }
+  }
+  return false
+}

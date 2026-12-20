@@ -13,8 +13,9 @@ use crate::{
     },
     error::ApiError,
     models::{
-        CreateHouseholdRequest, Guest, Household, HouseholdDetail, ImportGuestsRequest,
-        ImportGuestsResponse, Rsvp, SetInvitesRequest, UpdateGuestDietaryRequest,
+        BatchSetInvitesRequest, BatchSetInvitesResponse, CreateHouseholdRequest, Guest, GuestInput,
+        Household, HouseholdDetail, ImportGuestsRequest, ImportGuestsResponse, Rsvp,
+        SaveHouseholdRequest, SaveHouseholdResponse, SetInvitesRequest, UpdateGuestDietaryRequest,
         UpdateHouseholdRequest,
     },
     routes::ensure_wedding_owner,
@@ -530,6 +531,460 @@ pub async fn set_household_invites(
 
     tx.commit().await?;
     Ok(HttpResponse::Ok().json(serde_json::json!({ "invited_event_ids": applied })))
+}
+
+#[put("/weddings/{wedding_id}/invites")]
+pub async fn batch_set_household_invites(
+    pool: web::Data<SqlitePool>,
+    auth: AuthenticatedUser,
+    path: web::Path<String>,
+    body: web::Json<BatchSetInvitesRequest>,
+) -> Result<HttpResponse, ApiError> {
+    let wedding_id = path.into_inner();
+    ensure_wedding_owner(pool.get_ref(), &wedding_id, &auth.id).await?;
+
+    // Deduplicate updates by household_id (last entry wins if repeated).
+    let mut latest_by_household: HashMap<String, Vec<String>> = HashMap::new();
+    for update in &body.updates {
+        latest_by_household.insert(update.household_id.clone(), update.event_ids.clone());
+    }
+
+    if latest_by_household.is_empty() {
+        return Ok(HttpResponse::Ok().json(BatchSetInvitesResponse {
+            updated_households: 0,
+            invites: HashMap::new(),
+        }));
+    }
+
+    let now = Utc::now().to_rfc3339();
+    let mut tx = pool.begin().await?;
+
+    let valid_households: HashSet<String> =
+        sqlx::query_as::<_, (String,)>("SELECT id FROM households WHERE wedding_id = ?")
+            .bind(&wedding_id)
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .map(|(id,)| id)
+            .collect();
+
+    let valid_events: HashSet<String> =
+        sqlx::query_as::<_, (String,)>("SELECT id FROM wedding_events WHERE wedding_id = ?")
+            .bind(&wedding_id)
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .map(|(id,)| id)
+            .collect();
+
+    let guest_rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT g.household_id, g.id
+         FROM guests g
+         JOIN households h ON h.id = g.household_id
+         WHERE h.wedding_id = ?",
+    )
+    .bind(&wedding_id)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let mut guests_by_household: HashMap<String, Vec<String>> = HashMap::new();
+    for (hid, gid) in guest_rows {
+        guests_by_household.entry(hid).or_default().push(gid);
+    }
+
+    let mut applied_invites: HashMap<String, Vec<String>> = HashMap::new();
+
+    for (household_id, event_ids) in latest_by_household {
+        if !valid_households.contains(&household_id) {
+            continue;
+        }
+
+        sqlx::query("DELETE FROM event_invites WHERE household_id = ?")
+            .bind(&household_id)
+            .execute(&mut *tx)
+            .await?;
+
+        let guest_ids = guests_by_household.get(&household_id);
+        let mut applied = Vec::new();
+        let mut seen_events: HashSet<String> = HashSet::new();
+
+        for eid in event_ids {
+            if !seen_events.insert(eid.clone()) || !valid_events.contains(&eid) {
+                continue;
+            }
+            sqlx::query(
+                "INSERT OR IGNORE INTO event_invites (event_id, household_id) VALUES (?, ?)",
+            )
+            .bind(&eid)
+            .bind(&household_id)
+            .execute(&mut *tx)
+            .await?;
+
+            if let Some(gids) = guest_ids {
+                for gid in gids {
+                    sqlx::query(
+                        "INSERT OR IGNORE INTO rsvps (event_id, guest_id, status, updated_at)
+                         VALUES (?, ?, 'pending', ?)",
+                    )
+                    .bind(&eid)
+                    .bind(gid)
+                    .bind(&now)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+            }
+
+            applied.push(eid);
+        }
+
+        applied_invites.insert(household_id, applied);
+    }
+
+    tx.commit().await?;
+
+    Ok(HttpResponse::Ok().json(BatchSetInvitesResponse {
+        updated_households: applied_invites.len(),
+        invites: applied_invites,
+    }))
+}
+
+#[put("/weddings/{wedding_id}/households/{household_id}/save")]
+pub async fn save_household(
+    pool: web::Data<SqlitePool>,
+    auth: AuthenticatedUser,
+    path: web::Path<(String, String)>,
+    body: web::Json<SaveHouseholdRequest>,
+) -> Result<HttpResponse, ApiError> {
+    let (wedding_id, household_id) = path.into_inner();
+    ensure_wedding_owner(pool.get_ref(), &wedding_id, &auth.id).await?;
+
+    let now = Utc::now().to_rfc3339();
+    let mut tx = pool.begin().await?;
+
+    let current: Household = sqlx::query_as(
+        "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
+                needs_accommodation, arrival_at, arrival_mode, arrival_notes,
+                departure_at, notes, created_at
+         FROM households WHERE id = ? AND wedding_id = ?",
+    )
+    .bind(&household_id)
+    .bind(&wedding_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::NotFound("Household not found".to_string()))?;
+
+    let new_name = match body.name.as_deref() {
+        Some(raw) => {
+            let trimmed = raw.trim().to_string();
+            if trimmed.is_empty() {
+                return Err(ApiError::BadRequest(
+                    "Household name is required".to_string(),
+                ));
+            }
+            let duplicate: Option<(String,)> = sqlx::query_as(
+                "SELECT id FROM households
+                 WHERE wedding_id = ? AND id != ? AND LOWER(TRIM(name)) = LOWER(?)",
+            )
+            .bind(&wedding_id)
+            .bind(&household_id)
+            .bind(&trimmed)
+            .fetch_optional(&mut *tx)
+            .await?;
+            if duplicate.is_some() {
+                return Err(ApiError::Conflict(format!(
+                    "Household '{trimmed}' already exists"
+                )));
+            }
+            trimmed
+        }
+        None => current.name,
+    };
+
+    let new_phone = match body.phone.as_deref() {
+        Some(raw) => {
+            let cleaned = clean_optional_phone(Some(raw));
+            if let Some(phone_key) = normalize_phone_key(cleaned.as_deref()) {
+                let dup_phone: Option<(String,)> = sqlx::query_as(
+                    "SELECT id FROM households
+                     WHERE wedding_id = ?
+                       AND id != ?
+                       AND phone IS NOT NULL
+                       AND TRIM(phone) != ''
+                       AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRIM(phone), '+', ''), ' ', ''), '-', ''), '(', ''), ')', '') = ?",
+                )
+                .bind(&wedding_id)
+                .bind(&household_id)
+                .bind(&phone_key)
+                .fetch_optional(&mut *tx)
+                .await?;
+                if dup_phone.is_some() {
+                    return Err(ApiError::Conflict(format!(
+                        "A household with phone '{}' already exists",
+                        cleaned.as_deref().unwrap_or_default()
+                    )));
+                }
+            }
+            cleaned
+        }
+        None => current.phone,
+    };
+
+    let updated = Household {
+        id: current.id,
+        wedding_id: current.wedding_id,
+        name: new_name,
+        side: body.side.clone().unwrap_or(current.side),
+        vip_tier: body.vip_tier.clone().unwrap_or(current.vip_tier),
+        phone: new_phone,
+        rsvp_token: current.rsvp_token,
+        needs_accommodation: body
+            .needs_accommodation
+            .map(|b| if b { 1 } else { 0 })
+            .unwrap_or(current.needs_accommodation),
+        arrival_at: current.arrival_at,
+        arrival_mode: current.arrival_mode,
+        arrival_notes: current.arrival_notes,
+        departure_at: current.departure_at,
+        notes: current.notes,
+        created_at: current.created_at,
+    };
+
+    sqlx::query(
+        "UPDATE households
+         SET name = ?, side = ?, vip_tier = ?, phone = ?, needs_accommodation = ?
+         WHERE id = ? AND wedding_id = ?",
+    )
+    .bind(&updated.name)
+    .bind(&updated.side)
+    .bind(&updated.vip_tier)
+    .bind(&updated.phone)
+    .bind(updated.needs_accommodation)
+    .bind(&updated.id)
+    .bind(&updated.wedding_id)
+    .execute(&mut *tx)
+    .await?;
+
+    // 1. Delete removed guests (scoped to this household).
+    let removed_set: HashSet<&str> = body.remove_guest_ids.iter().map(String::as_str).collect();
+    for guest_id in &removed_set {
+        sqlx::query("DELETE FROM guests WHERE id = ? AND household_id = ?")
+            .bind(*guest_id)
+            .bind(&household_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    // 2. Apply dietary updates for remaining existing guests.
+    for d in &body.dietary_updates {
+        if removed_set.contains(d.guest_id.as_str()) {
+            continue;
+        }
+        let dietary_pref = match d.dietary_pref.as_deref() {
+            Some(raw) => normalize_dietary_pref(Some(raw))?,
+            None => "unspecified".to_string(),
+        };
+        let allergies = normalize_allergies(d.allergies.as_deref());
+        let dietary_notes = clean_optional_text(d.dietary_notes.as_deref());
+        sqlx::query(
+            "UPDATE guests
+             SET dietary_pref = ?, allergies = ?, dietary_notes = ?
+             WHERE id = ? AND household_id = ?",
+        )
+        .bind(&dietary_pref)
+        .bind(&allergies)
+        .bind(&dietary_notes)
+        .bind(&d.guest_id)
+        .bind(&household_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+
+    // 3. Insert newly added guests and seed pending RSVPs for invited events.
+    if !body.add_guests.is_empty() {
+        let invited_events: Vec<(String,)> =
+            sqlx::query_as("SELECT event_id FROM event_invites WHERE household_id = ?")
+                .bind(&household_id)
+                .fetch_all(&mut *tx)
+                .await?;
+
+        for g in &body.add_guests {
+            let full_name = g.full_name.trim().to_string();
+            if full_name.is_empty() {
+                continue;
+            }
+            let guest_id = Uuid::new_v4().to_string();
+            let is_child = if g.is_child { 1 } else { 0 };
+            let dietary_pref = normalize_dietary_pref(g.dietary_pref.as_deref())?;
+            let allergies = normalize_allergies(g.allergies.as_deref());
+            let dietary_notes = clean_optional_text(g.dietary_notes.as_deref());
+            let phone = clean_optional_phone(g.phone.as_deref());
+
+            sqlx::query(
+                "INSERT INTO guests (id, household_id, full_name, is_child, dietary_pref, allergies, dietary_notes, phone)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .bind(&guest_id)
+            .bind(&household_id)
+            .bind(&full_name)
+            .bind(is_child)
+            .bind(&dietary_pref)
+            .bind(&allergies)
+            .bind(&dietary_notes)
+            .bind(&phone)
+            .execute(&mut *tx)
+            .await?;
+
+            for (event_id,) in &invited_events {
+                sqlx::query(
+                    "INSERT OR IGNORE INTO rsvps (event_id, guest_id, status, updated_at)
+                     VALUES (?, ?, 'pending', ?)",
+                )
+                .bind(event_id)
+                .bind(&guest_id)
+                .bind(&now)
+                .execute(&mut *tx)
+                .await?;
+            }
+        }
+    }
+
+    let guests: Vec<Guest> = sqlx::query_as(
+        "SELECT id, household_id, full_name, is_child, dietary_pref, allergies, dietary_notes, phone
+         FROM guests
+         WHERE household_id = ?
+         ORDER BY full_name ASC",
+    )
+    .bind(&household_id)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let rsvps: Vec<Rsvp> = sqlx::query_as(
+        "SELECT r.event_id, r.guest_id, r.status, r.updated_at
+         FROM rsvps r
+         JOIN guests g ON g.id = r.guest_id
+         WHERE g.household_id = ?",
+    )
+    .bind(&household_id)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+
+    Ok(HttpResponse::Ok().json(SaveHouseholdResponse {
+        household: updated,
+        guests,
+        rsvps,
+    }))
+}
+
+#[post("/weddings/{wedding_id}/households/{household_id}/guests")]
+pub async fn add_guest(
+    pool: web::Data<SqlitePool>,
+    auth: AuthenticatedUser,
+    path: web::Path<(String, String)>,
+    body: web::Json<GuestInput>,
+) -> Result<HttpResponse, ApiError> {
+    let (wedding_id, household_id) = path.into_inner();
+    ensure_wedding_owner(pool.get_ref(), &wedding_id, &auth.id).await?;
+
+    let exists: Option<(String,)> =
+        sqlx::query_as("SELECT id FROM households WHERE id = ? AND wedding_id = ?")
+            .bind(&household_id)
+            .bind(&wedding_id)
+            .fetch_optional(pool.get_ref())
+            .await?;
+    if exists.is_none() {
+        return Err(ApiError::NotFound("Household not found".to_string()));
+    }
+
+    let full_name = body.full_name.trim().to_string();
+    if full_name.is_empty() {
+        return Err(ApiError::BadRequest("Guest name is required".to_string()));
+    }
+
+    let guest_id = Uuid::new_v4().to_string();
+    let is_child = if body.is_child { 1 } else { 0 };
+    let dietary_pref = normalize_dietary_pref(body.dietary_pref.as_deref())?;
+    let allergies = normalize_allergies(body.allergies.as_deref());
+    let dietary_notes = clean_optional_text(body.dietary_notes.as_deref());
+    let phone = clean_optional_phone(body.phone.as_deref());
+    let now = Utc::now().to_rfc3339();
+
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "INSERT INTO guests (id, household_id, full_name, is_child, dietary_pref, allergies, dietary_notes, phone)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(&guest_id)
+    .bind(&household_id)
+    .bind(&full_name)
+    .bind(is_child)
+    .bind(&dietary_pref)
+    .bind(&allergies)
+    .bind(&dietary_notes)
+    .bind(&phone)
+    .execute(&mut *tx)
+    .await?;
+
+    let invited_events: Vec<(String,)> =
+        sqlx::query_as("SELECT event_id FROM event_invites WHERE household_id = ?")
+            .bind(&household_id)
+            .fetch_all(&mut *tx)
+            .await?;
+    for (event_id,) in invited_events {
+        sqlx::query(
+            "INSERT OR IGNORE INTO rsvps (event_id, guest_id, status, updated_at)
+             VALUES (?, ?, 'pending', ?)",
+        )
+        .bind(&event_id)
+        .bind(&guest_id)
+        .bind(&now)
+        .execute(&mut *tx)
+        .await?;
+    }
+
+    tx.commit().await?;
+
+    Ok(HttpResponse::Created().json(Guest {
+        id: guest_id,
+        household_id,
+        full_name,
+        is_child,
+        dietary_pref,
+        allergies,
+        dietary_notes,
+        phone,
+    }))
+}
+
+#[delete("/weddings/{wedding_id}/guests/{guest_id}")]
+pub async fn delete_guest(
+    pool: web::Data<SqlitePool>,
+    auth: AuthenticatedUser,
+    path: web::Path<(String, String)>,
+) -> Result<HttpResponse, ApiError> {
+    let (wedding_id, guest_id) = path.into_inner();
+    ensure_wedding_owner(pool.get_ref(), &wedding_id, &auth.id).await?;
+
+    let exists: Option<(String,)> = sqlx::query_as(
+        "SELECT g.id FROM guests g
+         JOIN households h ON h.id = g.household_id
+         WHERE g.id = ? AND h.wedding_id = ?",
+    )
+    .bind(&guest_id)
+    .bind(&wedding_id)
+    .fetch_optional(pool.get_ref())
+    .await?;
+    if exists.is_none() {
+        return Err(ApiError::NotFound("Guest not found".to_string()));
+    }
+
+    sqlx::query("DELETE FROM guests WHERE id = ?")
+        .bind(&guest_id)
+        .execute(pool.get_ref())
+        .await?;
+
+    Ok(HttpResponse::NoContent().finish())
 }
 
 #[put("/weddings/{wedding_id}/guests/{guest_id}/dietary")]

@@ -1,12 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Calendar, CheckCircle2, MapPin, Plane, Sparkles } from 'lucide-react'
+import { Calendar, Check, CheckCircle2, Eye, MapPin, Plane, Sparkles, X } from 'lucide-react'
 import { apiFetch } from '../lib/api'
 import { GuestDietaryEditor, type GuestDietaryValue } from '../components/GuestDietaryEditor'
 import { formatDateRange, formatDateTime } from '../lib/dates'
 import type { PublicRsvpView } from '../lib/types'
 
 export const Route = createFileRoute('/rsvp/$token')({
+  validateSearch: (search: Record<string, unknown>): { preview?: boolean } => ({
+    preview: search.preview === '1' || search.preview === 1 || search.preview === true,
+  }),
   component: PublicRsvpPage,
 })
 
@@ -14,6 +17,7 @@ type Status = 'pending' | 'attending' | 'declined'
 
 function PublicRsvpPage() {
   const { token } = Route.useParams()
+  const { preview: isPreview = false } = Route.useSearch()
   const [data, setData] = useState<PublicRsvpView | null>(null)
   const [statuses, setStatuses] = useState<Record<string, Status>>({})
   const [dietary, setDietary] = useState<Record<string, GuestDietaryValue>>({})
@@ -26,7 +30,13 @@ function PublicRsvpPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [isDirty, setIsDirty] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  function markDirty() {
+    setIsDirty(true)
+    setSaved(false)
+  }
 
   useEffect(() => {
     apiFetch<PublicRsvpView>(`/public/rsvp/${token}`, { skipAuth: true })
@@ -63,7 +73,7 @@ function PublicRsvpPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!data) return
+    if (!data || isPreview) return
     setSaving(true)
     setError(null)
     setSaved(false)
@@ -101,6 +111,7 @@ function PublicRsvpPage() {
         }),
       })
       setSaved(true)
+      setIsDirty(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save RSVP')
     } finally {
@@ -110,6 +121,7 @@ function PublicRsvpPage() {
 
   function markAllAttending(eventId: string) {
     if (!data) return
+    markDirty()
     setStatuses((prev) => {
       const next = { ...prev }
       for (const g of data.guests) {
@@ -141,27 +153,45 @@ function PublicRsvpPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-saffron-50 via-stone-50 to-stone-100 pb-16">
-      <div className="bg-maroon-800 px-4 py-8 text-center text-white">
-        <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amber-200">
-          <Sparkles className="h-3.5 w-3.5" />
-          You&apos;re Invited
+    <div className="min-h-screen bg-gradient-to-b from-saffron-50 via-stone-50 to-stone-100 pb-28 sm:pb-16">
+      <div className="relative overflow-hidden bg-gradient-to-b from-maroon-900 to-maroon-800 px-4 py-10 text-center text-white shadow-sm sm:py-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(253,186,116,0.18),transparent_60%)]"
+        />
+        <div className="relative mx-auto max-w-2xl">
+          <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-medium text-amber-200 ring-1 ring-white/15">
+            <Sparkles className="h-3.5 w-3.5" />
+            You&apos;re Invited
+          </div>
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            {data.wedding_title}
+          </h1>
+          <p className="mt-2 text-sm text-amber-100/95">
+            {[
+              data.wedding_city,
+              formatDateRange(data.wedding_start_date, data.wedding_end_date),
+            ]
+              .filter(Boolean)
+              .join(' • ')}
+          </p>
+          <p className="mt-4 text-sm text-white/90">
+            Warm welcome, <span className="font-semibold text-white">{data.household.name}</span>
+          </p>
         </div>
-        <h1 className="text-2xl font-bold sm:text-3xl">{data.wedding_title}</h1>
-        <p className="mt-1 text-sm text-amber-100">
-          {[
-            data.wedding_city,
-            formatDateRange(data.wedding_start_date, data.wedding_end_date),
-          ]
-            .filter(Boolean)
-            .join(' • ')}
-        </p>
-        <p className="mt-3 text-sm text-white/90">
-          Warm welcome, <span className="font-semibold">{data.household.name}</span>
-        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-5 px-4 pt-6">
+        {isPreview && (
+          <div
+            role="note"
+            className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"
+          >
+            <Eye className="h-4 w-4 shrink-0 text-amber-700" />
+            Preview mode — this is what guests see. Submitting is disabled so real RSVPs
+            aren&apos;t changed.
+          </div>
+        )}
         {data.invited_events.length === 0 ? (
           <div className="rounded-xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-600">
             No events have been assigned to your household yet. Check back soon!
@@ -187,7 +217,7 @@ function PublicRsvpPage() {
                     )}
                   </div>
                   {ev.dress_code && (
-                    <span className="rounded-full bg-saffron-50 px-2.5 py-0.5 text-xs font-medium text-saffron-600">
+                    <span className="rounded-full bg-saffron-50 px-2.5 py-0.5 text-xs font-medium text-saffron-700 ring-1 ring-saffron-200/70">
                       {ev.dress_code}
                     </span>
                   )}
@@ -252,27 +282,41 @@ function PublicRsvpPage() {
                             </span>
                           )}
                         </div>
-                        <div className="flex gap-1.5">
+                        <div
+                          className="flex w-full gap-2 sm:w-auto sm:gap-1.5"
+                          role="group"
+                          aria-label={`RSVP for ${g.full_name}`}
+                        >
                           <button
                             type="button"
-                            onClick={() => setStatuses((prev) => ({ ...prev, [key]: 'attending' }))}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                            aria-pressed={val === 'attending'}
+                            onClick={() => {
+                              markDirty()
+                              setStatuses((prev) => ({ ...prev, [key]: 'attending' }))
+                            }}
+                            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold transition sm:flex-none sm:gap-1 sm:py-1.5 sm:text-xs ${
                               val === 'attending'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-stone-100 text-stone-700 hover:bg-emerald-50'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'bg-stone-100 text-stone-700 hover:bg-emerald-50 hover:text-emerald-800'
                             }`}
                           >
+                            {val === 'attending' && <Check className="h-3.5 w-3.5" />}
                             Attending
                           </button>
                           <button
                             type="button"
-                            onClick={() => setStatuses((prev) => ({ ...prev, [key]: 'declined' }))}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                            aria-pressed={val === 'declined'}
+                            onClick={() => {
+                              markDirty()
+                              setStatuses((prev) => ({ ...prev, [key]: 'declined' }))
+                            }}
+                            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold transition sm:flex-none sm:gap-1 sm:py-1.5 sm:text-xs ${
                               val === 'declined'
-                                ? 'bg-rose-600 text-white'
-                                : 'bg-stone-100 text-stone-700 hover:bg-rose-50'
+                                ? 'bg-rose-700 text-white shadow-xs'
+                                : 'bg-stone-100 text-stone-700 hover:bg-rose-50 hover:text-rose-800'
                             }`}
                           >
+                            {val === 'declined' && <X className="h-3.5 w-3.5" />}
                             Decline
                           </button>
                         </div>
@@ -307,7 +351,10 @@ function PublicRsvpPage() {
                       dietary_notes: '',
                     }
                   }
-                  onChange={(next) => setDietary((prev) => ({ ...prev, [g.id]: next }))}
+                  onChange={(next) => {
+                    markDirty()
+                    setDietary((prev) => ({ ...prev, [g.id]: next }))
+                  }}
                 />
               ))}
             </div>
@@ -326,6 +373,7 @@ function PublicRsvpPage() {
               checked={needsAcc}
               onChange={(e) => {
                 const checked = e.target.checked
+                markDirty()
                 setNeedsAcc(checked)
                 if (checked) setShowTravel(true)
               }}
@@ -357,8 +405,11 @@ function PublicRsvpPage() {
                   id="rsvp-arrival-at"
                   type="datetime-local"
                   value={arrivalAt}
-                  onChange={(e) => setArrivalAt(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                  onChange={(e) => {
+                    markDirty()
+                    setArrivalAt(e.target.value)
+                  }}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                 />
               </div>
               <div>
@@ -371,8 +422,11 @@ function PublicRsvpPage() {
                 <select
                   id="rsvp-arrival-mode"
                   value={arrivalMode}
-                  onChange={(e) => setArrivalMode(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                  onChange={(e) => {
+                    markDirty()
+                    setArrivalMode(e.target.value)
+                  }}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                 >
                   <option value="flight">Flight</option>
                   <option value="train">Train</option>
@@ -389,9 +443,12 @@ function PublicRsvpPage() {
                 <input
                   id="rsvp-arrival-notes"
                   value={arrivalNotes}
-                  onChange={(e) => setArrivalNotes(e.target.value)}
+                  onChange={(e) => {
+                    markDirty()
+                    setArrivalNotes(e.target.value)
+                  }}
                   placeholder="e.g. AI-102 or 12951"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                 />
               </div>
               <div>
@@ -405,8 +462,11 @@ function PublicRsvpPage() {
                   id="rsvp-departure-at"
                   type="datetime-local"
                   value={departureAt}
-                  onChange={(e) => setDepartureAt(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                  onChange={(e) => {
+                    markDirty()
+                    setDepartureAt(e.target.value)
+                  }}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
                 />
               </div>
             </div>
@@ -432,13 +492,46 @@ function PublicRsvpPage() {
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="w-full rounded-xl bg-maroon-800 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-maroon-900 disabled:opacity-60"
-        >
-          {saving ? 'Saving RSVP...' : 'Save RSVP & Travel Details'}
-        </button>
+        <div className="sticky bottom-3 z-20 rounded-2xl border border-stone-200/80 bg-white/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+          {data.invited_events.length > 0 && data.guests.length > 0 && (
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-stone-600">
+              <span>
+                Responding to{' '}
+                <span className="font-semibold tabular-nums text-stone-900">
+                  {
+                    data.invited_events.filter((ev) =>
+                      data.guests.some((g) => {
+                        const s = statuses[`${ev.id}:${g.id}`] ?? 'pending'
+                        return s === 'attending' || s === 'declined'
+                      }),
+                    ).length
+                  }
+                </span>{' '}
+                of <span className="tabular-nums">{data.invited_events.length}</span> invited event
+                {data.invited_events.length === 1 ? '' : 's'}
+              </span>
+              {isDirty && !isPreview && (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">
+                  Unsaved changes
+                </span>
+              )}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={saving || isPreview}
+            className="w-full rounded-xl bg-maroon-800 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-maroon-900 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isPreview
+              ? 'Save RSVP (preview mode)'
+              : saving
+                ? 'Saving RSVP...'
+                : 'Save RSVP & Travel Details'}
+          </button>
+        </div>
+
+        <p className="pt-2 text-center text-xs text-stone-500">Powered by Baraat</p>
       </form>
     </div>
   )

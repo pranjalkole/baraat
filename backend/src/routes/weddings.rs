@@ -1,4 +1,4 @@
-use actix_web::{delete, get, post, web, HttpResponse};
+use actix_web::{delete, get, post, put, web, HttpResponse};
 use chrono::{Duration, NaiveDate, Utc};
 use sqlx::SqlitePool;
 use std::collections::{BTreeMap, HashMap};
@@ -10,8 +10,8 @@ use crate::{
     error::ApiError,
     models::{
         AllergyCount, CreateWeddingRequest, DietaryCounts, EventCateringSummary, EventHeadcount,
-        FlaggedCateringGuest, SideBreakdown, Wedding, WeddingCateringReport, WeddingEvent,
-        WeddingSummary,
+        FlaggedCateringGuest, SideBreakdown, UpdateWeddingRequest, Wedding, WeddingCateringReport,
+        WeddingEvent, WeddingSummary,
     },
     routes::ensure_wedding_owner,
     templates::find_template,
@@ -282,6 +282,96 @@ pub async fn get_wedding(
     }
 
     Ok(HttpResponse::Ok().json(wedding))
+}
+
+#[put("/weddings/{wedding_id}")]
+pub async fn update_wedding(
+    pool: web::Data<SqlitePool>,
+    auth: AuthenticatedUser,
+    path: web::Path<String>,
+    body: web::Json<UpdateWeddingRequest>,
+) -> Result<HttpResponse, ApiError> {
+    let wedding_id = path.into_inner();
+    let current: Wedding = sqlx::query_as(
+        "SELECT id, owner_id, title, slug, culture_template, start_date, end_date, city, created_at
+         FROM weddings WHERE id = ? AND owner_id = ?",
+    )
+    .bind(&wedding_id)
+    .bind(&auth.id)
+    .fetch_one(pool.get_ref())
+    .await?;
+
+    let title = match body.title.as_deref() {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Err(ApiError::BadRequest("Wedding title is required".to_string()));
+            }
+            trimmed.to_string()
+        }
+        None => current.title,
+    };
+
+    let city = match body.city.as_deref() {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        }
+        None => current.city,
+    };
+
+    let start_date_str = match body.start_date.as_deref() {
+        Some(raw) => {
+            let parsed = parse_optional_date(Some(raw), "start_date")?;
+            parsed.map(|d| d.format("%Y-%m-%d").to_string())
+        }
+        None => current.start_date,
+    };
+
+    let end_date_str = match body.end_date.as_deref() {
+        Some(raw) => {
+            let parsed = parse_optional_date(Some(raw), "end_date")?;
+            parsed.map(|d| d.format("%Y-%m-%d").to_string())
+        }
+        None => current.end_date,
+    };
+
+    if let (Some(s), Some(e)) = (start_date_str.as_deref(), end_date_str.as_deref()) {
+        if e < s {
+            return Err(ApiError::BadRequest(
+                "end_date cannot be earlier than start_date".to_string(),
+            ));
+        }
+    }
+
+    sqlx::query(
+        "UPDATE weddings SET title = ?, city = ?, start_date = ?, end_date = ?
+         WHERE id = ? AND owner_id = ?",
+    )
+    .bind(&title)
+    .bind(&city)
+    .bind(&start_date_str)
+    .bind(&end_date_str)
+    .bind(&wedding_id)
+    .bind(&auth.id)
+    .execute(pool.get_ref())
+    .await?;
+
+    Ok(HttpResponse::Ok().json(Wedding {
+        id: current.id,
+        owner_id: current.owner_id,
+        title,
+        slug: current.slug,
+        culture_template: current.culture_template,
+        start_date: start_date_str,
+        end_date: end_date_str,
+        city,
+        created_at: current.created_at,
+    }))
 }
 
 #[delete("/weddings/{wedding_id}")]

@@ -35,6 +35,24 @@ flowchart LR
     Handlers --> WA --> Meta
 ```
 
+### AWS EC2 Production Topology
+
+In production on **AWS EC2 (`t3.micro`, Amazon Linux, `ap-south-1`)**, Nginx serves the compiled React SPA and reverse-proxies `/api/` to the Rust release binary managed by `systemd`:
+
+```mermaid
+flowchart LR
+    Browser["Browser / Guest Mobile"]
+    Tunnel["HTTPS / Optional ngrok\n(port 80)"]
+    Nginx["Nginx\n(deploy/nginx.conf)"]
+    Static["Static SPA\n/var/www/baraat\n(frontend/dist)"]
+    API["baraat-backend\n(systemd · 127.0.0.1:8080)"]
+    DB[("SQLite\nbaraat.db")]
+
+    Browser --> Tunnel --> Nginx
+    Nginx -- "/*" --> Static
+    Nginx -- "/api/*" --> API --> DB
+```
+
 ---
 
 ## Tech Stack

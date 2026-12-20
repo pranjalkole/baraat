@@ -3,6 +3,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 
+const allowedHosts = process.env.VITE_ALLOWED_HOSTS
+  ? process.env.VITE_ALLOWED_HOSTS.split(',')
+      .map((host) => host.trim())
+      .filter(Boolean)
+  : undefined
+
 export default defineConfig({
   plugins: [
     TanStackRouterVite({ autoCodeSplitting: true }),
@@ -10,6 +16,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
+    ...(allowedHosts ? { allowedHosts } : {}),
     port: 5173,
     proxy: {
       '/api': {

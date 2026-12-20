@@ -63,7 +63,7 @@ export function GuestDietaryEditor({
             type="button"
             disabled={disabled}
             onClick={() => setShowAllergies(true)}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-maroon-800 hover:underline disabled:opacity-50"
+            className="inline-flex items-center gap-1 py-1 text-[11px] font-medium text-maroon-800 hover:underline disabled:opacity-50 sm:py-0"
           >
             <AlertTriangle className="h-3 w-3" />
             Add allergy / note
@@ -87,7 +87,7 @@ export function GuestDietaryEditor({
                   dietary_pref: active ? 'unspecified' : opt.value,
                 })
               }
-              className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition disabled:opacity-50 ${
+              className={`rounded-lg border px-3 py-2 text-xs font-medium transition disabled:opacity-50 sm:px-2.5 sm:py-1 ${
                 active
                   ? opt.pillActiveClass
                   : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400'
@@ -117,7 +117,7 @@ export function GuestDietaryEditor({
                     disabled={disabled}
                     aria-pressed={selected}
                     onClick={() => toggleAllergen(allergen)}
-                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 ${
+                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 sm:px-2 sm:py-0.5 sm:text-[11px] ${
                       selected
                         ? 'border-red-400 bg-red-50 text-red-800'
                         : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300'
@@ -134,7 +134,7 @@ export function GuestDietaryEditor({
               value={value.allergies}
               onChange={(e) => onChange({ ...value, allergies: e.target.value })}
               placeholder="Other allergies (comma-separated, e.g. Mustard, Kiwis)"
-              className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs focus:border-saffron-600 focus:outline-none disabled:bg-stone-100"
+              className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-base disabled:bg-stone-100 sm:py-1.5 sm:text-xs"
             />
           </div>
 
@@ -151,7 +151,7 @@ export function GuestDietaryEditor({
               value={value.dietary_notes}
               onChange={(e) => onChange({ ...value, dietary_notes: e.target.value })}
               placeholder="e.g. No onion/garlic, mild spice, soft food"
-              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs focus:border-saffron-600 focus:outline-none disabled:bg-stone-100"
+              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-base disabled:bg-stone-100 sm:py-1.5 sm:text-xs"
             />
           </div>
         </div>

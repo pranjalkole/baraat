@@ -2,7 +2,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CheckSquare, Layers, Pencil, Plus, Square, Trash2, UserCheck, X } from 'lucide-react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { AlertBanner, EmptyState, LoadingSkeleton, PageHeader } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
+import { formatTemplateName } from '../../lib/labels'
 import type {
   ChecklistCategory,
   ChecklistItem,
@@ -235,54 +237,52 @@ function ChecklistsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-stone-900">Ritual &amp; Samagri Checklists</h2>
-          <p className="text-sm text-stone-600">
-            Track customs, samagri, attire, gifting, and family duties across traditions.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white p-1">
-            <Layers className="ml-1.5 h-4 w-4 text-stone-400" />
-            <select
-              aria-label="Choose a tradition checklist template to add items from"
-              value={applyTplId}
-              onChange={(e) => setApplyTplId(e.target.value)}
-              className="bg-transparent pr-2 text-xs font-medium text-stone-700 focus:outline-none"
-            >
-              <option value="">Add checklist from a tradition…</option>
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+      <PageHeader
+        title="Ritual & Samagri Checklists"
+        description="Track rituals, samagri (ritual supplies), attire, gifting, and family duties across traditions."
+        actions={
+          <>
+            <div className="flex w-full min-w-0 items-center gap-1.5 rounded-lg border border-stone-200 bg-white p-1 sm:w-auto">
+              <Layers className="ml-1.5 h-4 w-4 shrink-0 text-stone-400" />
+              <select
+                aria-label="Choose a tradition checklist template to add items from"
+                value={applyTplId}
+                onChange={(e) => setApplyTplId(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent py-1 pr-2 text-base font-medium text-stone-700 sm:py-0 sm:text-xs"
+              >
+                <option value="">Add checklist from a tradition…</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={!applyTplId || applying}
+                onClick={handleApplyTemplate}
+                className="shrink-0 rounded-md bg-saffron-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-saffron-800 disabled:opacity-40 sm:px-2.5 sm:py-1"
+              >
+                {applying ? 'Adding...' : 'Apply'}
+              </button>
+            </div>
             <button
               type="button"
-              disabled={!applyTplId || applying}
-              onClick={handleApplyTemplate}
-              className="rounded-md bg-saffron-500 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-40"
+              onClick={() => setShowAdd((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
             >
-              {applying ? 'Adding...' : 'Apply'}
+              <Plus className="h-4 w-4" />
+              Add Item
             </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowAdd((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-3.5 py-2 text-sm font-semibold text-white hover:bg-maroon-900"
-          >
-            <Plus className="h-4 w-4" />
-            Add Item
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {items.length > 0 && (
-        <div className="rounded-xl border border-stone-200 bg-white p-4">
+        <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="font-medium text-stone-700">Checklist progress</span>
-            <span className="font-semibold text-maroon-800">
+            <span className="font-semibold tabular-nums text-maroon-800">
               {completedCount} / {items.length} done ({progressPct}%)
             </span>
           </div>
@@ -295,22 +295,12 @@ function ChecklistsPage() {
         </div>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
+      {error && <AlertBanner kind="error">{error}</AlertBanner>}
 
       {message && (
-        <div
-          role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800"
-        >
+        <AlertBanner kind="success" onDismiss={() => setMessage(null)}>
           {message}
-        </div>
+        </AlertBanner>
       )}
 
       {showAdd && (
@@ -332,7 +322,7 @@ function ChecklistsPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Arrange brass kalash & coconut"
-                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
               />
             </div>
             <div>
@@ -346,7 +336,7 @@ function ChecklistsPage() {
                 id="cl-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ChecklistCategory)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
               >
                 {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
                   <option key={val} value={val}>
@@ -363,7 +353,7 @@ function ChecklistsPage() {
                 id="cl-side"
                 value={side}
                 onChange={(e) => setSide(e.target.value as ChecklistSide)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
               >
                 {Object.entries(SIDE_LABELS).map(([val, label]) => (
                   <option key={val} value={val}>
@@ -380,7 +370,7 @@ function ChecklistsPage() {
                 id="cl-event"
                 value={eventId}
                 onChange={(e) => setEventId(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
               >
                 <option value="">General / Unlinked</option>
                 {events.map((ev) => (
@@ -402,7 +392,7 @@ function ChecklistsPage() {
                 value={assignedTo}
                 onChange={(e) => setAssignedTo(e.target.value)}
                 placeholder="e.g. Mama ji / Priya"
-                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
               />
             </div>
           </div>
@@ -415,7 +405,7 @@ function ChecklistsPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Quantity, shop reference, or ritual instructions"
-              className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -438,12 +428,12 @@ function ChecklistsPage() {
       )}
 
       {items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white p-3">
+        <div className="grid grid-cols-2 items-center gap-2 rounded-xl border border-stone-200 bg-white p-3 sm:flex sm:flex-wrap">
           <select
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700"
+            className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2 text-base font-medium text-stone-700 sm:w-auto sm:py-1.5 sm:text-xs"
           >
             <option value="all">All statuses</option>
             <option value="pending">Pending</option>
@@ -453,7 +443,7 @@ function ChecklistsPage() {
             aria-label="Filter by side"
             value={sideFilter}
             onChange={(e) => setSideFilter(e.target.value as typeof sideFilter)}
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700"
+            className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2 text-base font-medium text-stone-700 sm:w-auto sm:py-1.5 sm:text-xs"
           >
             <option value="all">All sides</option>
             <option value="shared">Shared</option>
@@ -464,7 +454,7 @@ function ChecklistsPage() {
             aria-label="Filter by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value as typeof categoryFilter)}
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700"
+            className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2 text-base font-medium text-stone-700 sm:w-auto sm:py-1.5 sm:text-xs"
           >
             <option value="all">All categories</option>
             {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
@@ -477,7 +467,7 @@ function ChecklistsPage() {
             aria-label="Filter by event"
             value={eventFilter}
             onChange={(e) => setEventFilter(e.target.value)}
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700"
+            className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2 text-base font-medium text-stone-700 sm:w-auto sm:py-1.5 sm:text-xs"
           >
             <option value="all">All events</option>
             <option value="unlinked">General / Unlinked</option>
@@ -487,31 +477,30 @@ function ChecklistsPage() {
               </option>
             ))}
           </select>
-          <span className="ml-auto text-xs text-stone-500">
+          <span className="col-span-2 text-right text-xs text-stone-500 sm:ml-auto sm:col-span-1">
             Showing {filteredItems.length} of {items.length}
           </span>
         </div>
       )}
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-stone-500">Loading checklists...</div>
+        <LoadingSkeleton variant="rows" count={5} label="Loading checklists..." />
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center">
-          <CheckSquare className="mx-auto h-9 w-9 text-saffron-500" />
-          <h3 className="mt-2.5 text-base font-semibold text-stone-900">No checklist items yet</h3>
-          <p className="mt-1 text-sm text-stone-600">
-            Add your first custom item, or choose a tradition template above to populate regional
-            ritual and samagri checklists.
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowAdd(true)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-900"
-          >
-            <Plus className="h-4 w-4" />
-            Add Item
-          </button>
-        </div>
+        <EmptyState
+          icon={<CheckSquare className="h-5 w-5" />}
+          title="No checklist items yet"
+          description="Add your first custom item, or choose a tradition template above to populate regional ritual and samagri checklists."
+          actions={
+            <button
+              type="button"
+              onClick={() => setShowAdd(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
+            >
+              <Plus className="h-4 w-4" />
+              Add Item
+            </button>
+          }
+        />
       ) : filteredItems.length === 0 ? (
         <div className="rounded-xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
           No items match your current filters.
@@ -526,8 +515,8 @@ function ChecklistsPage() {
             return (
               <div
                 key={item.id}
-                className={`rounded-xl border bg-white p-4 transition ${
-                  done ? 'border-emerald-200 bg-emerald-50/30' : 'border-stone-200'
+                className={`rounded-xl border bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition ${
+                  done ? 'border-emerald-200/80 bg-emerald-50/30' : 'border-stone-200'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -536,7 +525,7 @@ function ChecklistsPage() {
                       type="button"
                       onClick={() => handleToggle(item)}
                       aria-label={done ? `Mark "${item.title}" pending` : `Mark "${item.title}" done`}
-                      className="mt-0.5 shrink-0 text-stone-400 transition hover:text-emerald-600"
+                      className="-m-1.5 mt-0 shrink-0 rounded-lg p-1.5 text-stone-400 transition hover:text-emerald-600 sm:m-0 sm:mt-0.5 sm:p-0"
                     >
                       {done ? (
                         <CheckSquare className="h-5 w-5 text-emerald-600" />
@@ -553,31 +542,42 @@ function ChecklistsPage() {
                         >
                           {item.title}
                         </span>
-                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
-                          {CATEGORY_LABELS[item.category] ?? item.category}
-                        </span>
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                          {SIDE_LABELS[item.side] ?? item.side}
-                        </span>
                         {linkedEvent && (
                           <span className="rounded-full bg-maroon-50 px-2 py-0.5 text-[11px] font-medium text-maroon-800">
                             {linkedEvent}
                           </span>
                         )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500">
+                        <span>{CATEGORY_LABELS[item.category] ?? item.category}</span>
+                        <span aria-hidden="true" className="text-stone-300">
+                          ·
+                        </span>
+                        <span>{SIDE_LABELS[item.side] ?? item.side}</span>
                         {item.source_template && (
-                          <span className="rounded-full bg-saffron-50 px-2 py-0.5 text-[11px] font-medium text-saffron-600">
-                            {item.source_template}
-                          </span>
+                          <>
+                            <span aria-hidden="true" className="text-stone-300">
+                              ·
+                            </span>
+                            <span className="text-saffron-700">
+                              {formatTemplateName(item.source_template, templates)}
+                            </span>
+                          </>
+                        )}
+                        {item.assigned_to && !isEditing && (
+                          <>
+                            <span aria-hidden="true" className="text-stone-300">
+                              ·
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-stone-600">
+                              <UserCheck className="h-3.5 w-3.5 text-stone-400" />
+                              {item.assigned_to}
+                            </span>
+                          </>
                         )}
                       </div>
-                      {item.assigned_to && !isEditing && (
-                        <div className="inline-flex items-center gap-1 text-xs text-stone-600">
-                          <UserCheck className="h-3.5 w-3.5 text-stone-400" />
-                          {item.assigned_to}
-                        </div>
-                      )}
                       {item.notes && !isEditing && (
-                        <p className="text-xs text-stone-500">{item.notes}</p>
+                        <p className="text-xs text-stone-600">{item.notes}</p>
                       )}
                       {isEditing && (
                         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -585,13 +585,13 @@ function ChecklistsPage() {
                             value={editAssignee}
                             onChange={(e) => setEditAssignee(e.target.value)}
                             placeholder="Assigned to (e.g. Mama ji)"
-                            className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs"
+                            className="rounded-lg border border-stone-300 px-2.5 py-2 text-base sm:py-1 sm:text-xs"
                           />
                           <input
                             value={editNotes}
                             onChange={(e) => setEditNotes(e.target.value)}
                             placeholder="Notes"
-                            className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs"
+                            className="rounded-lg border border-stone-300 px-2.5 py-2 text-base sm:py-1 sm:text-xs"
                           />
                           <div className="flex items-center gap-2 sm:col-span-2">
                             <button
@@ -620,7 +620,7 @@ function ChecklistsPage() {
                         type="button"
                         onClick={() => startEdit(item)}
                         aria-label={`Edit "${item.title}"`}
-                        className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                        className="rounded-lg p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 sm:p-1.5"
                         title="Edit assignee or notes"
                       >
                         <Pencil className="h-4 w-4" />
@@ -630,7 +630,7 @@ function ChecklistsPage() {
                       type="button"
                       onClick={() => setDeleteTarget(item)}
                       aria-label={`Delete "${item.title}"`}
-                      className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded-lg p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600 sm:p-1.5"
                       title="Delete item"
                     >
                       <Trash2 className="h-4 w-4" />

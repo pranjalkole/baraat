@@ -76,6 +76,14 @@ pub struct CreateWeddingRequest {
     pub seed_template_checklists: bool,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct UpdateWeddingRequest {
+    pub title: Option<String>,
+    pub city: Option<String>,
+    pub start_date: Option<String>,
+    pub end_date: Option<String>,
+}
+
 fn default_true() -> bool {
     true
 }
@@ -270,6 +278,53 @@ pub struct UpdateHouseholdRequest {
 #[derive(Debug, Deserialize)]
 pub struct SetInvitesRequest {
     pub event_ids: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct HouseholdInvitesUpdate {
+    pub household_id: String,
+    pub event_ids: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BatchSetInvitesRequest {
+    pub updates: Vec<HouseholdInvitesUpdate>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BatchSetInvitesResponse {
+    pub updated_households: usize,
+    pub invites: std::collections::HashMap<String, Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GuestDietaryUpdate {
+    pub guest_id: String,
+    pub dietary_pref: Option<String>,
+    pub allergies: Option<String>,
+    pub dietary_notes: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SaveHouseholdRequest {
+    pub name: Option<String>,
+    pub side: Option<String>,
+    pub vip_tier: Option<String>,
+    pub phone: Option<String>,
+    pub needs_accommodation: Option<bool>,
+    #[serde(default)]
+    pub add_guests: Vec<GuestInput>,
+    #[serde(default)]
+    pub remove_guest_ids: Vec<String>,
+    #[serde(default)]
+    pub dietary_updates: Vec<GuestDietaryUpdate>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SaveHouseholdResponse {
+    pub household: Household,
+    pub guests: Vec<Guest>,
+    pub rsvps: Vec<Rsvp>,
 }
 
 #[derive(Debug, Deserialize)]
