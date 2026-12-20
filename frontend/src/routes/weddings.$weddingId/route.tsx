@@ -8,11 +8,11 @@ import {
   LayoutDashboard,
   LogOut,
   Pencil,
-  Sparkles,
   Users,
   UtensilsCrossed,
   X,
 } from 'lucide-react'
+import { BaraatMonogram } from '../../components/editorial'
 import { apiFetch } from '../../lib/api'
 import { clearAuth, getStoredUser, getToken } from '../../lib/auth'
 import { formatDateRange } from '../../lib/dates'
@@ -158,23 +158,23 @@ function WeddingLayout() {
   ]
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      <header className="border-b border-stone-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="mx-auto max-w-6xl px-4 pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-            <div className="flex min-w-0 items-center gap-3">
+    <div className="min-h-screen bg-ivory text-ink">
+      <header className="bg-royal-gradient border-b border-gold/40 text-ivory">
+        <div className="mx-auto max-w-6xl px-5 pt-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+            <div className="flex min-w-0 items-center gap-3.5">
               <Link
                 to="/"
-                title="Back to All weddings"
-                aria-label="Baraat — Back to All weddings"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-maroon-800 text-amber-200 transition hover:bg-maroon-900"
+                title="Back to Portfolio"
+                aria-label="Baraat — Back to Portfolio"
+                className="shrink-0 text-gold transition hover:text-gold-light"
               >
-                <Sparkles className="h-4 w-4" />
+                <BaraatMonogram size={40} />
               </Link>
               <div className="min-w-0">
-                <div className="flex min-w-0 items-center gap-2">
-                  <h1 className="font-display truncate text-xl font-bold tracking-tight text-maroon-900 sm:text-2xl">
-                    {wedding?.title ?? (loadError ? 'Wedding unavailable' : 'Loading wedding...')}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <h1 className="font-display truncate text-2xl font-medium tracking-wide text-ivory sm:text-3xl">
+                    {wedding?.title ?? (loadError ? 'Wedding unavailable' : 'Loading wedding…')}
                   </h1>
                   {wedding && (
                     <button
@@ -182,20 +182,20 @@ function WeddingLayout() {
                       onClick={openEditModal}
                       aria-label="Edit wedding details"
                       title="Edit wedding title, city, or dates"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stone-200 px-2 py-1 text-xs font-medium text-stone-600 transition hover:border-stone-300 hover:bg-stone-50 hover:text-maroon-800 sm:py-0.5"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-gold/40 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-gold-light transition hover:border-gold hover:bg-gold/10 hover:text-ivory"
                     >
                       <Pencil className="h-3 w-3" />
                       Edit
                     </button>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tracking-wide text-ivory/75">
                   <Link
                     to="/"
-                    className="inline-flex items-center gap-1 font-medium text-stone-600 transition hover:text-maroon-800"
+                    className="inline-flex items-center gap-1 text-gold-light transition hover:text-ivory"
                   >
                     <ArrowLeft className="h-3 w-3" />
-                    All weddings
+                    Portfolio
                   </Link>
                   {wedding && (
                     <span>
@@ -203,7 +203,7 @@ function WeddingLayout() {
                         '•',
                         wedding.city,
                         formatDateRange(wedding.start_date, wedding.end_date),
-                        templateName ? `Started from ${templateName}` : null,
+                        templateName ? templateName : null,
                       ]
                         .filter(Boolean)
                         .join(' • ')
@@ -215,17 +215,21 @@ function WeddingLayout() {
             </div>
 
             <div className="flex items-center gap-3">
-              {user && <span className="hidden text-sm text-stone-600 sm:inline">{user.name}</span>}
+              {user && (
+                <span className="hidden text-xs tracking-wide text-ivory/80 sm:inline">
+                  {user.name}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   clearAuth()
                   navigate({ to: '/login' })
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[3px] border border-gold/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ivory transition hover:border-gold hover:bg-gold/10"
               >
-                <LogOut className="h-4 w-4" />
-                Sign out
+                <LogOut className="h-3.5 w-3.5 text-gold" />
+                Sign Out
               </button>
             </div>
           </div>
@@ -239,13 +243,13 @@ function WeddingLayout() {
                     key={tab.label}
                     to={tab.to}
                     params={{ weddingId }}
-                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition ${
+                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[11px] font-medium uppercase tracking-[0.14em] transition ${
                       tab.active
-                        ? 'border-maroon-800 text-maroon-800'
-                        : 'border-transparent text-stone-600 hover:bg-stone-50/70 hover:text-stone-900'
+                        ? 'border-gold text-gold-light'
+                        : 'border-transparent text-ivory/70 hover:text-ivory'
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5" />
                     {tab.label}
                   </Link>
                 )
@@ -253,23 +257,25 @@ function WeddingLayout() {
             </nav>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-burgundy-900 to-transparent sm:hidden"
             />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
         {loadError ? (
-          <div className="rounded-xl border border-red-200 bg-white p-6 text-center">
-            <h2 className="text-base font-semibold text-stone-900">Unable to load this wedding</h2>
-            <p className="mt-1 text-sm text-stone-600">{loadError}</p>
+          <div className="rounded-[4px] border border-rose-300 bg-ivory-light p-8 text-center">
+            <h2 className="font-display text-2xl font-medium text-ink">
+              Unable to load this wedding
+            </h2>
+            <p className="mt-1.5 text-sm text-ink-muted">{loadError}</p>
             <Link
               to="/"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-900"
+              className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-[3px] bg-burgundy-900 px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-ivory hover:bg-burgundy-800"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Back to All weddings
+              <ArrowLeft className="h-3.5 w-3.5 text-gold" />
+              Back to Portfolio
             </Link>
           </div>
         ) : (
@@ -279,7 +285,7 @@ function WeddingLayout() {
 
       {showEdit && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-burgundy-950/65 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget && !editSaving) setShowEdit(false)
           }}
@@ -288,34 +294,34 @@ function WeddingLayout() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-wedding-title"
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-4 shadow-xl sm:p-6"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[6px] border border-gold/65 bg-ivory-light p-5 sm:rounded-[4px] sm:p-7"
           >
-            <div className="mb-4 flex items-start justify-between gap-3">
+            <div className="mb-5 flex items-start justify-between gap-3 border-b border-gold/25 pb-4">
               <div>
-                <h2 id="edit-wedding-title" className="text-base font-bold text-stone-900">
-                  Edit Wedding Details
+                <p className="editorial-kicker text-[10px] text-gold-dark">Celebration Details</p>
+                <h2
+                  id="edit-wedding-title"
+                  className="font-display mt-1 text-3xl font-medium text-ink"
+                >
+                  Edit <span className="italic">Wedding</span>
                 </h2>
-                <p className="mt-0.5 text-xs text-stone-500">
-                  Update the title, city, or tentative dates shown across the planner and RSVP
-                  links.
-                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowEdit(false)}
                 disabled={editSaving}
                 aria-label="Close dialog"
-                className="-m-1 shrink-0 rounded-lg p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700 sm:m-0 sm:p-1"
+                className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-[3px] text-ink-muted hover:bg-ivory-warm hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveWedding} className="space-y-3.5">
+            <form onSubmit={handleSaveWedding} className="space-y-4">
               {editError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                  className="rounded-[3px] border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900"
                 >
                   {editError}
                 </div>
@@ -324,7 +330,7 @@ function WeddingLayout() {
               <div>
                 <label
                   htmlFor="edit-wedding-name"
-                  className="mb-1 block text-xs font-medium text-stone-600"
+                  className="editorial-kicker mb-1.5 block text-[10px] text-ink-soft"
                 >
                   Couple / Wedding Title
                 </label>
@@ -333,23 +339,23 @@ function WeddingLayout() {
                   required
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100"
+                  className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3.5 py-2 text-base text-ink sm:text-sm"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="edit-wedding-city"
-                  className="mb-1 block text-xs font-medium text-stone-600"
+                  className="editorial-kicker mb-1.5 block text-[10px] text-ink-soft"
                 >
-                  City <span className="font-normal text-stone-400">(optional)</span>
+                  City <span className="normal-case tracking-normal text-ink-subtle">(optional)</span>
                 </label>
                 <input
                   id="edit-wedding-city"
                   value={editCity}
                   onChange={(e) => setEditCity(e.target.value)}
                   placeholder="e.g. Jaipur"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none"
+                  className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3.5 py-2 text-base text-ink sm:text-sm"
                 />
               </div>
 
@@ -357,7 +363,7 @@ function WeddingLayout() {
                 <div>
                   <label
                     htmlFor="edit-wedding-start"
-                    className="mb-1 block text-xs font-medium text-stone-600"
+                    className="editorial-kicker mb-1.5 block text-[10px] text-ink-soft"
                   >
                     Start Date
                   </label>
@@ -372,13 +378,13 @@ function WeddingLayout() {
                         setEditEndDate('')
                       }
                     }}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none"
+                    className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3 py-2 text-base text-ink sm:text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="edit-wedding-end"
-                    className="mb-1 block text-xs font-medium text-stone-600"
+                    className="editorial-kicker mb-1.5 block text-[10px] text-ink-soft"
                   >
                     End Date
                   </label>
@@ -389,26 +395,26 @@ function WeddingLayout() {
                     disabled={!editStartDate}
                     value={editEndDate}
                     onChange={(e) => setEditEndDate(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm disabled:bg-stone-100 disabled:text-stone-400"
+                    className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3 py-2 text-base text-ink disabled:bg-ivory-warm disabled:text-ink-subtle sm:text-sm"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowEdit(false)}
                   disabled={editSaving}
-                  className="rounded-lg border border-stone-300 px-3.5 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+                  className="min-h-[44px] rounded-[3px] border border-gold/55 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-ink hover:bg-ivory-warm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={editSaving}
-                  className="rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-900 disabled:opacity-60"
+                  className="min-h-[44px] rounded-[3px] bg-burgundy-900 px-5 py-2 text-xs font-medium uppercase tracking-[0.16em] text-ivory hover:bg-burgundy-800 disabled:opacity-60"
                 >
-                  {editSaving ? 'Saving...' : 'Save Changes'}
+                  {editSaving ? 'Saving…' : 'Save Changes'}
                 </button>
               </div>
             </form>

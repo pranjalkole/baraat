@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Calendar, LogOut, MapPin, Plus, Snowflake, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowRight, Calendar, LogOut, MapPin, Plus, Snowflake, Trash2, X } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { BaraatMonogram, OrnamentDivider } from '../components/editorial'
 import { AlertBanner, EmptyState, LoadingSkeleton } from '../components/ui'
 import { apiFetch } from '../lib/api'
 import { clearAuth, getStoredUser, getToken } from '../lib/auth'
@@ -124,133 +125,156 @@ function WeddingsHomePage() {
   const selectedTemplate = templates.find((t) => t.id === cultureTemplate)
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      <header className="border-b border-stone-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-maroon-800 text-amber-200">
-              <Sparkles className="h-5 w-5" />
-            </div>
+    <div className="min-h-screen bg-ivory text-ink">
+      <header className="bg-royal-gradient border-b border-gold/40 text-ivory">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <BaraatMonogram size={36} className="text-gold" />
             <div>
-              <h1 className="text-lg font-bold text-maroon-900">Baraat</h1>
-              <p className="text-xs text-stone-500">Shaadi Planning Hub</p>
+              <h1 className="font-display text-2xl font-medium tracking-wide text-ivory">
+                Baraat
+              </h1>
+              <p className="editorial-kicker text-[9px] text-gold/85">Host Portfolio</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            {user && <span className="hidden text-sm text-stone-600 sm:inline">{user.name}</span>}
+          <div className="flex items-center gap-4">
+            {user && (
+              <span className="hidden text-xs tracking-wide text-ivory/80 sm:inline">
+                {user.name}
+              </span>
+            )}
             <button
+              type="button"
               onClick={() => {
                 clearAuth()
                 navigate({ to: '/login' })
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-[3px] border border-gold/45 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ivory transition hover:border-gold hover:bg-gold/10"
             >
-              <LogOut className="h-4 w-4" />
-              Sign out
+              <LogOut className="h-3.5 w-3.5 text-gold" />
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-6 sm:py-12">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-gold/30 pb-6">
           <div>
-            <h2 className="text-2xl font-bold text-stone-900">Your Weddings</h2>
-            <p className="text-sm text-stone-600">
-              Manage multiple weddings, each with its own cultural event template, guests, and rooms.
+            <p className="editorial-kicker text-gold-dark">Your Celebrations</p>
+            <h2 className="font-display mt-1 text-4xl font-medium tracking-tight text-ink">
+              Wedding <span className="italic text-burgundy-800">Portfolio</span>
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Manage multiple weddings, each with its own tradition blueprint, guest registry, and
+              room blocks.
             </p>
           </div>
           <button
+            type="button"
             onClick={() => {
               setCreateError(null)
               setShowCreate(true)
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-900"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[3px] border border-burgundy-900 bg-burgundy-900 px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-ivory transition hover:bg-burgundy-800"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 text-gold" />
             New Wedding
           </button>
         </div>
 
-        {error && <AlertBanner kind="error">{error}</AlertBanner>}
+        {error && (
+          <div className="mb-6">
+            <AlertBanner kind="error">{error}</AlertBanner>
+          </div>
+        )}
 
         {loading ? (
-          <LoadingSkeleton variant="cards" count={3} label="Loading weddings..." />
+          <LoadingSkeleton variant="cards" count={3} label="Loading weddings…" />
         ) : weddings.length === 0 ? (
           <EmptyState
-            icon={<Sparkles className="h-5 w-5" />}
+            icon={<BaraatMonogram size={24} className="text-gold-dark" />}
             title="No weddings yet"
-            description="Create your first shaadi and pick a cultural template (Punjabi Sikh/Hindu, Gujarati, Bengali, Tamil, Marwari, South Indian, Nikah, or Custom) with preset events and ritual checklists."
+            description="Begin by creating your first celebration and selecting a tradition blueprint with curated rituals and checklists."
             actions={
               <button
+                type="button"
                 onClick={() => setShowCreate(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[3px] bg-burgundy-900 px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-ivory transition hover:bg-burgundy-800"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 text-gold" />
                 Create Wedding
               </button>
             }
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {weddings.map((w) => {
               const tplLabel = formatTemplateName(w.culture_template, templates)
               const dateLabel = formatDateRange(w.start_date, w.end_date)
               const winter = isWinterShaadiSeason(w.start_date, w.end_date)
               return (
-                <div
+                <article
                   key={w.id}
-                  className="group relative rounded-xl border border-stone-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-saffron-400 hover:shadow-md"
+                  className="group relative flex flex-col justify-between rounded-[4px] border border-gold/45 bg-ivory-light p-6 transition duration-200 hover:border-burgundy-800/70 hover:bg-white"
                 >
                   <Link
                     to="/weddings/$weddingId"
                     params={{ weddingId: w.id }}
-                    className="block pr-7"
+                    className="block flex-1"
                   >
-                    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-                      <h3 className="font-display text-lg font-bold tracking-tight text-stone-900 group-hover:text-maroon-800">
-                        {w.title}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-saffron-50 px-2.5 py-0.5 text-xs font-medium text-saffron-700 ring-1 ring-saffron-200/70">
-                          {tplLabel}
+                    <div className="mb-4 flex items-start justify-between gap-2 pr-8">
+                      <span className="editorial-kicker rounded-[2px] border border-gold/45 bg-ivory px-2.5 py-1 text-[10px] text-gold-dark">
+                        {tplLabel}
+                      </span>
+                      {winter && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-[2px] border border-sky-200 bg-sky-50/70 px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-sky-800"
+                          title="Peak winter shaadi season (Nov–Feb)"
+                        >
+                          <Snowflake className="h-3 w-3" />
+                          Winter
                         </span>
-                        {winter && (
-                          <span
-                            className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700"
-                            title="Peak winter shaadi season (Nov–Feb)"
-                          >
-                            <Snowflake className="h-3 w-3" />
-                            Winter
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
-                    <div className="space-y-1.5 text-sm text-stone-600">
+
+                    <h3 className="font-display text-3xl font-medium leading-tight tracking-tight text-ink transition group-hover:text-burgundy-800">
+                      {w.title}
+                    </h3>
+
+                    <OrnamentDivider tone="dark" width="w-20" className="my-4 !justify-start" />
+
+                    <div className="space-y-1.5 text-sm text-ink-soft">
                       {w.city && (
-                        <div className="flex items-center gap-1.5">
-                          <MapPin className="h-4 w-4 text-stone-400" />
-                          {w.city}
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-gold-dark" />
+                          <span>{w.city}</span>
                         </div>
                       )}
                       {dateLabel && (
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="h-4 w-4 text-stone-400" />
-                          {dateLabel}
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-gold-dark" />
+                          <span>{dateLabel}</span>
                         </div>
                       )}
                     </div>
+
+                    <div className="mt-6 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.15em] text-burgundy-800">
+                      <span>Open Workspace</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                    </div>
                   </Link>
+
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(w)}
                     aria-label={`Delete ${w.title}`}
                     title="Delete wedding"
-                    className="absolute right-2.5 top-2.5 rounded-lg p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600 sm:right-3 sm:top-3 sm:p-1.5"
+                    className="absolute right-3 top-3 flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-ink-subtle transition hover:bg-rose-50 hover:text-rose-800"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
-                </div>
+                </article>
               )
             })}
           </div>
@@ -259,7 +283,7 @@ function WeddingsHomePage() {
 
       {showCreate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-burgundy-950/65 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget && !submitting) setShowCreate(false)
           }}
@@ -268,74 +292,74 @@ function WeddingsHomePage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-wedding-title"
-            className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-6"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-[6px] border border-gold/65 bg-ivory-light p-5 sm:rounded-[4px] sm:p-7"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 id="create-wedding-title" className="text-lg font-bold text-stone-900">
-                Create a Wedding
-              </h3>
+            <div className="mb-5 flex items-start justify-between gap-3 border-b border-gold/30 pb-4">
+              <div>
+                <p className="editorial-kicker text-[10px] text-gold-dark">New Celebration</p>
+                <h3
+                  id="create-wedding-title"
+                  className="font-display mt-1 text-3xl font-medium text-ink"
+                >
+                  Create a <span className="italic">Wedding</span>
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
                 aria-label="Close modal"
-                className="-m-1 rounded-lg p-2 text-stone-500 hover:bg-stone-100 sm:m-0 sm:p-1"
+                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[3px] text-ink-muted hover:bg-ivory-warm hover:text-ink"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <form onSubmit={handleCreate} className="space-y-4">
-              {createError && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
-                >
-                  {createError}
+            <form onSubmit={handleCreate} className="space-y-5">
+              {createError && <AlertBanner kind="error">{createError}</AlertBanner>}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="wedding-title"
+                    className="editorial-kicker mb-1.5 block text-[10px] text-ink-soft"
+                  >
+                    Couple / Wedding Title
+                  </label>
+                  <input
+                    id="wedding-title"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Riya & Arjun"
+                    className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3.5 py-2 text-base text-ink sm:text-sm"
+                  />
                 </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="wedding-title"
-                  className="mb-1 block text-sm font-medium text-stone-700"
-                >
-                  Couple / Wedding Title
-                </label>
-                <input
-                  id="wedding-title"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Riya & Arjun"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none focus:ring-2 focus:ring-saffron-100"
-                />
+                <div>
+                  <label
+                    htmlFor="wedding-city"
+                    className="editorial-kicker mb-1.5 block text-[10px] text-ink-soft"
+                  >
+                    City <span className="normal-case tracking-normal text-ink-subtle">(optional)</span>
+                  </label>
+                  <input
+                    id="wedding-city"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Udaipur"
+                    className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3.5 py-2 text-base text-ink sm:text-sm"
+                  />
+                </div>
               </div>
 
               <div>
-                <label
-                  htmlFor="wedding-city"
-                  className="mb-1 block text-sm font-medium text-stone-700"
-                >
-                  City <span className="font-normal text-stone-400">(optional)</span>
-                </label>
-                <input
-                  id="wedding-city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="Udaipur"
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium text-stone-700">Wedding Dates</span>
-                  <span className="text-xs text-stone-500">Optional — leave blank if TBD</span>
+                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="editorial-kicker text-[10px] text-ink-soft">Wedding Dates</span>
+                  <span className="text-xs text-ink-muted">Optional — leave blank if TBD</span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="wedding-start-date"
-                      className="mb-1 block text-xs font-medium text-stone-600"
+                      className="mb-1 block text-xs text-ink-muted"
                     >
                       Start Date
                     </label>
@@ -351,13 +375,13 @@ function WeddingsHomePage() {
                           setEndDate('')
                         }
                       }}
-                      className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm focus:border-saffron-600 focus:outline-none"
+                      className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3 py-2 text-base text-ink sm:text-sm"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="wedding-end-date"
-                      className="mb-1 block text-xs font-medium text-stone-600"
+                      className="mb-1 block text-xs text-ink-muted"
                     >
                       End Date
                     </label>
@@ -368,71 +392,89 @@ function WeddingsHomePage() {
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
                       disabled={!startDate}
-                      className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:text-sm disabled:bg-stone-100 disabled:text-stone-400"
+                      className="min-h-[44px] w-full rounded-[3px] border border-gold/55 bg-white px-3 py-2 text-base text-ink disabled:bg-ivory-warm disabled:text-ink-subtle sm:text-sm"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-stone-700">
-                  Cultural Event Template
+                <label className="editorial-kicker mb-2.5 block text-[10px] text-ink-soft">
+                  Tradition Blueprint
                 </label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {templates.map((tpl) => (
-                    <button
-                      type="button"
-                      key={tpl.id}
-                      onClick={() => setCultureTemplate(tpl.id)}
-                      className={`rounded-xl border p-3 text-left transition ${
-                        cultureTemplate === tpl.id
-                          ? 'border-maroon-800 bg-saffron-50'
-                          : 'border-stone-200 hover:border-stone-300'
-                      }`}
-                    >
-                      <div className="text-sm font-semibold text-stone-900">{tpl.name}</div>
-                      <div className="text-xs text-stone-500">{tpl.region_or_tradition}</div>
-                      <div className="mt-1 text-xs text-stone-600">
-                        {tpl.events.length === 0
-                          ? 'Empty schedule'
-                          : `${tpl.events.length} events • ${tpl.checklist.length} checklist items`}
-                      </div>
-                    </button>
-                  ))}
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {templates.map((tpl) => {
+                    const active = cultureTemplate === tpl.id
+                    return (
+                      <button
+                        type="button"
+                        key={tpl.id}
+                        onClick={() => setCultureTemplate(tpl.id)}
+                        className={`rounded-[3px] border p-3.5 text-left transition ${
+                          active
+                            ? 'border-burgundy-900 bg-burgundy-900 text-ivory'
+                            : 'border-gold/40 bg-white text-ink hover:border-gold-dark'
+                        }`}
+                      >
+                        <div className="font-display text-xl font-medium leading-tight">
+                          {tpl.name}
+                        </div>
+                        <div
+                          className={`mt-0.5 text-xs ${
+                            active ? 'text-gold-light' : 'text-ink-muted'
+                          }`}
+                        >
+                          {tpl.region_or_tradition}
+                        </div>
+                        <div
+                          className={`mt-1.5 text-[11px] uppercase tracking-[0.12em] ${
+                            active ? 'text-ivory/80' : 'text-ink-subtle'
+                          }`}
+                        >
+                          {tpl.events.length === 0
+                            ? 'Blank schedule'
+                            : `${tpl.events.length} rituals · ${tpl.checklist.length} tasks`}
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
                 {selectedTemplate && selectedTemplate.events.length > 0 && (
-                  <div className="mt-3 rounded-lg bg-stone-50 p-3">
-                    <div className="mb-1 text-xs font-medium uppercase tracking-wide text-stone-500">
-                      Preset events (editable anytime)
+                  <div className="mt-4 rounded-[3px] border border-gold/40 bg-ivory p-4">
+                    <div className="editorial-kicker mb-3 text-[10px] text-gold-dark">
+                      Auto-Generated Ritual Sequence (editable anytime)
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <ol className="relative space-y-2 before:absolute before:bottom-1.5 before:left-[5px] before:top-1.5 before:w-px before:bg-gold/55">
                       {selectedTemplate.events.map((ev) => (
-                        <span
-                          key={ev.name}
-                          className="rounded-md border border-stone-200 bg-white px-2 py-0.5 text-xs text-stone-700"
-                        >
-                          {ev.name}
-                        </span>
+                        <li key={ev.name} className="relative flex items-center gap-3 pl-5 text-sm">
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-[2px] h-[7px] w-[7px] rotate-45 border border-gold-dark bg-ivory-light"
+                          />
+                          <span className="font-display text-lg font-medium text-ink">
+                            {ev.name}
+                          </span>
+                        </li>
                       ))}
-                    </div>
+                    </ol>
                   </div>
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2.5 border-t border-gold/25 pt-4">
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+                  className="min-h-[44px] rounded-[3px] border border-gold/55 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-ink hover:bg-ivory-warm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-900 disabled:opacity-60"
+                  className="min-h-[44px] rounded-[3px] bg-burgundy-900 px-6 py-2 text-xs font-medium uppercase tracking-[0.16em] text-ivory transition hover:bg-burgundy-800 disabled:opacity-60"
                 >
-                  {submitting ? 'Creating...' : 'Create Wedding'}
+                  {submitting ? 'Creating…' : 'Create Wedding'}
                 </button>
               </div>
             </form>

@@ -230,20 +230,22 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
   const canImport = preview.rows.length > 0 && mapping.guest_name !== null && !importing
 
   return (
-    <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="space-y-5 rounded-[4px] border border-gold/50 bg-ivory-light p-6">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gold/25 pb-4">
         <div>
-          <h3 className="text-base font-bold text-stone-900">Import guests from a spreadsheet</h3>
-          <p className="text-xs text-stone-600">
-            Upload an Excel (.xlsx) or CSV file, paste directly from Excel or Google Sheets, or load
-            a shared Google Sheet link.
+          <p className="editorial-kicker text-[10px] text-gold-dark">Guest Registry</p>
+          <h3 className="font-display mt-0.5 text-2xl font-medium text-ink">
+            Import from <span className="italic">Spreadsheet</span>
+          </h3>
+          <p className="mt-1 text-xs text-ink-muted">
+            Upload an Excel (.xlsx) or CSV file, paste directly from Sheets, or load a shared link.
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close import panel"
-          className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+          className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[3px] text-ink-muted hover:bg-ivory-warm hover:text-ink"
         >
           <X className="h-4 w-4" />
         </button>
@@ -342,24 +344,24 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
               void handleFileSelected(e.dataTransfer.files?.[0])
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-7 text-center transition ${
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-[4px] border border-dashed px-4 py-9 text-center transition ${
               dragging
-                ? 'border-maroon-800 bg-saffron-50'
-                : 'border-stone-300 bg-stone-50/70 hover:border-saffron-500'
+                ? 'border-burgundy-900 bg-gold/15'
+                : 'border-gold-dim/75 bg-ivory hover:border-gold-dark hover:bg-ivory-warm/50'
             }`}
           >
             {loadingSource ? (
-              <Loader2 className="h-7 w-7 animate-spin text-maroon-800" />
+              <Loader2 className="h-7 w-7 animate-spin text-burgundy-900" />
             ) : (
-              <Upload className="h-7 w-7 text-saffron-600" />
+              <Upload className="h-7 w-7 text-gold-dark" />
             )}
-            <p className="mt-2 text-sm font-medium text-stone-800">
+            <p className="font-display mt-3 text-xl font-medium text-ink">
               {loadingSource
-                ? 'Reading spreadsheet...'
+                ? 'Reading spreadsheet…'
                 : 'Drop an .xlsx or .csv file here, or click to browse'}
             </p>
-            <p className="mt-0.5 text-xs text-stone-500">
-              Columns can be in any order — you&apos;ll confirm them before importing.
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Columns can be in any order — preview and validate before importing.
             </p>
             <input
               ref={fileInputRef}
@@ -579,47 +581,110 @@ export function GuestImportPanel({ weddingId, events, onImported, onClose }: Gue
           )}
 
           {/* Preview table */}
-          {preview.rows.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-stone-200">
-              <table className="min-w-full divide-y divide-stone-200 text-left text-xs">
-                <thead className="bg-stone-50 font-semibold text-stone-500">
-                  <tr>
-                    <th className="px-3 py-2">Household</th>
-                    <th className="px-3 py-2">Guest</th>
-                    <th className="px-3 py-2">Side</th>
-                    <th className="px-3 py-2">Phone</th>
-                    <th className="px-3 py-2">Child</th>
-                    <th className="px-3 py-2">Dietary</th>
-                    <th className="px-3 py-2">Allergies</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100 bg-white">
-                  {preview.rows.slice(0, 5).map((row, i) => (
-                    <tr key={`${row.household_name}-${row.guest_name}-${i}`}>
-                      <td className="px-3 py-1.5 font-medium text-stone-900">
-                        {row.household_name}
-                      </td>
-                      <td className="px-3 py-1.5 text-stone-700">{row.guest_name}</td>
-                      <td className="px-3 py-1.5 capitalize text-stone-600">{row.side}</td>
-                      <td className="px-3 py-1.5 text-stone-600">{row.phone || '—'}</td>
-                      <td className="px-3 py-1.5 text-stone-600">{row.is_child ? 'Yes' : 'No'}</td>
-                      <td className="px-3 py-1.5 capitalize text-stone-600">
-                        {row.dietary_pref === 'unspecified'
-                          ? '—'
-                          : row.dietary_pref.replace('_', '-')}
-                      </td>
-                      <td className="px-3 py-1.5 text-stone-600">{row.allergies || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {preview.rows.length > 5 && (
-                <div className="border-t border-stone-100 bg-stone-50 px-3 py-1.5 text-[11px] text-stone-500">
-                  Showing first 5 of {preview.rows.length} rows ready to import.
+          {preview.rows.length > 0 && (() => {
+            const seen = new Map<string, number>()
+            for (const r of preview.rows) {
+              const key = `${r.household_name.trim().toLowerCase()}::${r.guest_name.trim().toLowerCase()}`
+              seen.set(key, (seen.get(key) ?? 0) + 1)
+            }
+            const duplicateCount = preview.rows.filter(
+              (r) =>
+                (seen.get(
+                  `${r.household_name.trim().toLowerCase()}::${r.guest_name.trim().toLowerCase()}`,
+                ) ?? 0) > 1,
+            ).length
+            const missingPhoneCount = preview.rows.filter((r) => !r.phone?.trim()).length
+
+            return (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="rounded-[2px] border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-900">
+                    {preview.rows.length} ready
+                  </span>
+                  {duplicateCount > 0 && (
+                    <span className="rounded-[2px] border border-rose-300 bg-rose-50 px-2 py-0.5 font-medium text-rose-900">
+                      {duplicateCount} duplicate{duplicateCount === 1 ? '' : 's'}
+                    </span>
+                  )}
+                  {missingPhoneCount > 0 && (
+                    <span className="rounded-[2px] border border-gold/70 bg-ivory px-2 py-0.5 font-medium text-gold-dark">
+                      {missingPhoneCount} missing phone
+                    </span>
+                  )}
+                  {preview.skippedCount > 0 && (
+                    <span className="rounded-[2px] border border-stone-300 bg-ivory-warm px-2 py-0.5 font-medium text-ink-soft">
+                      {preview.skippedCount} skipped
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
+
+                <div className="overflow-x-auto rounded-[4px] border border-gold/45 bg-white">
+                  <table className="min-w-full divide-y divide-gold/25 text-left text-xs">
+                    <thead className="bg-ivory font-medium uppercase tracking-[0.08em] text-ink-muted">
+                      <tr>
+                        <th className="px-3 py-2.5">Household</th>
+                        <th className="px-3 py-2.5">Guest</th>
+                        <th className="px-3 py-2.5">Side</th>
+                        <th className="px-3 py-2.5">Phone</th>
+                        <th className="px-3 py-2.5">Child</th>
+                        <th className="px-3 py-2.5">Dietary</th>
+                        <th className="px-3 py-2.5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gold/15 bg-white">
+                      {preview.rows.slice(0, 6).map((row, i) => {
+                        const key = `${row.household_name.trim().toLowerCase()}::${row.guest_name.trim().toLowerCase()}`
+                        const isDup = (seen.get(key) ?? 0) > 1
+                        const missingPhone = !row.phone?.trim()
+                        return (
+                          <tr key={`${row.household_name}-${row.guest_name}-${i}`}>
+                            <td className="px-3 py-2 font-medium text-ink">
+                              {row.household_name}
+                            </td>
+                            <td className="px-3 py-2 text-ink-soft">{row.guest_name}</td>
+                            <td className="px-3 py-2 capitalize text-ink-muted">{row.side}</td>
+                            <td className="px-3 py-2 text-ink-muted">
+                              {row.phone || (
+                                <span className="italic text-gold-dark">Missing</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 text-ink-muted">
+                              {row.is_child ? 'Yes' : 'No'}
+                            </td>
+                            <td className="px-3 py-2 capitalize text-ink-muted">
+                              {row.dietary_pref === 'unspecified'
+                                ? '—'
+                                : row.dietary_pref.replace('_', '-')}
+                            </td>
+                            <td className="px-3 py-2">
+                              {isDup ? (
+                                <span className="rounded-[2px] border border-rose-300 bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-900">
+                                  Duplicate
+                                </span>
+                              ) : missingPhone ? (
+                                <span className="rounded-[2px] border border-gold/60 bg-ivory px-1.5 py-0.5 text-[10px] font-medium text-gold-dark">
+                                  No phone
+                                </span>
+                              ) : (
+                                <span className="rounded-[2px] border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-900">
+                                  Valid
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                  {preview.rows.length > 6 && (
+                    <div className="border-t border-gold/20 bg-ivory px-3 py-2 text-[11px] text-ink-muted">
+                      Showing first 6 of {preview.rows.length} rows ready to import.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })()}
         </div>
       )}
 

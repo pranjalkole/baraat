@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Calendar, Check, CheckCircle2, Eye, MapPin, Plane, Sparkles, X } from 'lucide-react'
+import { Calendar, Check, CheckCircle2, Eye, MapPin, Plane, X } from 'lucide-react'
+import { BaraatMonogram, CountdownClock, DressCodeSwatches, OrnamentDivider } from '../components/editorial'
 import { apiFetch } from '../lib/api'
 import { GuestDietaryEditor, type GuestDietaryValue } from '../components/GuestDietaryEditor'
 import { formatDateRange, formatDateTime } from '../lib/dates'
@@ -133,18 +134,19 @@ function PublicRsvpPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-saffron-50 text-sm text-stone-600">
-        Loading your invitation...
+      <div className="flex min-h-screen items-center justify-center bg-ivory text-sm text-ink-muted">
+        <span className="editorial-kicker text-gold-dark">Loading your invitation…</span>
       </div>
     )
   }
 
   if (!data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-saffron-50 px-4">
-        <div className="max-w-sm rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm">
-          <h1 className="text-lg font-semibold text-stone-900">Invitation not found</h1>
-          <p className="mt-1 text-sm text-stone-600">
+      <div className="flex min-h-screen items-center justify-center bg-ivory px-4">
+        <div className="max-w-sm rounded-[4px] border border-gold/50 bg-ivory-light p-8 text-center">
+          <BaraatMonogram size={36} className="mx-auto text-gold-dark" />
+          <h1 className="font-display mt-3 text-2xl font-medium text-ink">Invitation not found</h1>
+          <p className="mt-1.5 text-sm text-ink-muted">
             {error || 'Please ask the hosts to resend your RSVP link.'}
           </p>
         </div>
@@ -153,21 +155,16 @@ function PublicRsvpPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-saffron-50 via-stone-50 to-stone-100 pb-28 sm:pb-16">
-      <div className="relative overflow-hidden bg-gradient-to-b from-maroon-900 to-maroon-800 px-4 py-10 text-center text-white shadow-sm sm:py-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(253,186,116,0.18),transparent_60%)]"
-        />
+    <div className="min-h-screen bg-ivory pb-28 text-ink sm:pb-16">
+      <div className="bg-royal-gradient relative overflow-hidden border-b border-gold/40 px-5 py-12 text-center text-ivory sm:py-16">
         <div className="relative mx-auto max-w-2xl">
-          <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-medium text-amber-200 ring-1 ring-white/15">
-            <Sparkles className="h-3.5 w-3.5" />
-            You&apos;re Invited
-          </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <BaraatMonogram size={44} className="mx-auto text-gold" />
+          <p className="editorial-kicker mt-4 text-[10px] text-gold">You&apos;re Invited</p>
+          <h1 className="font-display mt-2 text-4xl font-normal tracking-wide sm:text-5xl">
             {data.wedding_title}
           </h1>
-          <p className="mt-2 text-sm text-amber-100/95">
+          <OrnamentDivider tone="gold" width="w-32" className="mx-auto my-4" />
+          <p className="editorial-kicker text-[11px] text-ivory/80">
             {[
               data.wedding_city,
               formatDateRange(data.wedding_start_date, data.wedding_end_date),
@@ -175,9 +172,14 @@ function PublicRsvpPage() {
               .filter(Boolean)
               .join(' • ')}
           </p>
-          <p className="mt-4 text-sm text-white/90">
-            Warm welcome, <span className="font-semibold text-white">{data.household.name}</span>
+          <p className="font-display mt-5 text-xl italic text-gold-light">
+            Warm welcome, {data.household.name}
           </p>
+          {data.wedding_start_date && (
+            <div className="mt-8 border-t border-gold/25 pt-7">
+              <CountdownClock targetDate={data.wedding_start_date} variant="dark" />
+            </div>
+          )}
         </div>
       </div>
 
@@ -207,19 +209,20 @@ function PublicRsvpPage() {
             return (
               <div
                 key={ev.id}
-                className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs"
+                className="rounded-[4px] border border-gold/45 bg-ivory-light p-5 sm:p-6"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold text-stone-900">{ev.name}</h2>
+                    <h2 className="font-display text-3xl font-medium text-ink">{ev.name}</h2>
                     {ev.description && (
-                      <p className="mt-0.5 text-sm text-stone-600">{ev.description}</p>
+                      <p className="mt-1 text-sm text-ink-soft">{ev.description}</p>
                     )}
                   </div>
                   {ev.dress_code && (
-                    <span className="rounded-full bg-saffron-50 px-2.5 py-0.5 text-xs font-medium text-saffron-700 ring-1 ring-saffron-200/70">
-                      {ev.dress_code}
-                    </span>
+                    <div className="flex items-center gap-2 rounded-[2px] border border-gold/45 bg-ivory px-2.5 py-1.5">
+                      <DressCodeSwatches dressCode={ev.dress_code} category={ev.category} tone="light" />
+                      <span className="font-display text-sm italic text-ink">{ev.dress_code}</span>
+                    </div>
                   )}
                 </div>
 

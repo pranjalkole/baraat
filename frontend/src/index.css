@@ -1,53 +1,120 @@
 @import "tailwindcss";
 
 @theme {
+  /* Typography */
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-display: "Cormorant Garamond", "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
 
-  --color-saffron-50: #fff8ed;
-  --color-saffron-100: #ffedd5;
-  --color-saffron-200: #fed7aa;
-  --color-saffron-300: #fdba74;
-  --color-saffron-400: #f59e0b;
-  --color-saffron-500: #e67e22;
-  --color-saffron-600: #c85d12;
-  --color-saffron-700: #9a440b;
-  --color-saffron-800: #7c360c;
-  --color-saffron-900: #662e0e;
+  /* Royal Burgundy / Oxblood Wine */
+  --color-burgundy-950: #25070b;
+  --color-burgundy-900: #3a0d12;
+  --color-burgundy-800: #4a1219;
+  --color-burgundy-700: #5e1a22;
+  --color-burgundy-600: #76242d;
+  --color-burgundy-100: #f2e8e9;
+  --color-burgundy-50: #faf5f5;
 
-  --color-maroon-50: #fdf2f2;
-  --color-maroon-100: #fce7e7;
-  --color-maroon-200: #f9d0d0;
-  --color-maroon-300: #f3a6a6;
-  --color-maroon-600: #992424;
-  --color-maroon-700: #7f1d1d;
-  --color-maroon-800: #641717;
-  --color-maroon-900: #4c1111;
-  --color-maroon-950: #2f0909;
+  /* Warm Antique Ivory / Champagne */
+  --color-ivory: #f6f1e9;
+  --color-ivory-light: #fbf8f3;
+  --color-ivory-warm: #ede5d8;
+  --color-champagne: #e8dfd0;
+
+  /* Ink Neutrals (WCAG AA compliant on ivory) */
+  --color-ink: #2b0f12;
+  --color-ink-soft: #4e3235;
+  --color-ink-muted: #694f52;
+  --color-ink-subtle: #7c6265;
+
+  /* Muted Antique Gold / Brushed Brass */
+  --color-gold: #c6a769;
+  --color-gold-light: #d9c293;
+  --color-gold-soft: #e6d7b8;
+  --color-gold-dim: #9c8048;
+  --color-gold-dark: #7a5f2e;
+  --color-gold-muted: #b09257;
+
+  /* Harmonized legacy aliases so secondary pages inherit the refined palette */
+  --color-saffron-50: #f9f4eb;
+  --color-saffron-100: #f0e6d2;
+  --color-saffron-200: #e2d0ac;
+  --color-saffron-300: #d3ba86;
+  --color-saffron-400: #c6a769;
+  --color-saffron-500: #b09257;
+  --color-saffron-600: #9c8048;
+  --color-saffron-700: #7a5f2e;
+  --color-saffron-800: #5e4821;
+  --color-saffron-900: #463517;
+
+  --color-maroon-50: #faf5f5;
+  --color-maroon-100: #f2e8e9;
+  --color-maroon-200: #e2cbce;
+  --color-maroon-300: #c79ea3;
+  --color-maroon-600: #6e2029;
+  --color-maroon-700: #5a1820;
+  --color-maroon-800: #4a1219;
+  --color-maroon-900: #3a0d12;
+  --color-maroon-950: #25070b;
 }
 
 @layer base {
-  body {
-    font-family: var(--font-sans);
+  html {
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
   }
 
-  /* Ensure keyboard focus is always clearly visible on form controls and buttons */
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+  }
+
+  /* Refined antique gold focus rings for keyboard navigation */
   input:not([type="checkbox"]):not([type="radio"]):focus-visible,
   select:focus-visible,
   textarea:focus-visible {
     outline: none;
-    border-color: var(--color-saffron-600);
-    box-shadow: 0 0 0 3px var(--color-saffron-100);
+    border-color: var(--color-gold-dark);
+    box-shadow: 0 0 0 2px rgba(198, 167, 105, 0.28);
   }
 
   input[type="checkbox"]:focus-visible,
   button:focus-visible,
   a:focus-visible {
-    outline: 2px solid var(--color-saffron-600);
+    outline: 2px solid var(--color-gold);
     outline-offset: 2px;
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--color-burgundy-800);
   }
 }
 
 .font-display {
   font-family: var(--font-display);
+}
+
+.editorial-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.hairline-gold {
+  border-color: rgba(198, 167, 105, 0.45);
+}
+
+.hairline-gold-strong {
+  border-color: rgba(198, 167, 105, 0.7);
+}
+
+.bg-royal-gradient {
+  background: radial-gradient(
+      ellipse 80% 55% at 50% 0%,
+      rgba(94, 26, 34, 0.55) 0%,
+      transparent 70%
+    ),
+    linear-gradient(180deg, #3a0d12 0%, #441016 55%, #3a0d12 100%);
 }

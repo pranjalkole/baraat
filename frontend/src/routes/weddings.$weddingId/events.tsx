@@ -1,7 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Calendar, Layers, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { DressCodeSwatches } from '../../components/editorial'
 import { AlertBanner, EmptyState, LoadingSkeleton, PageHeader } from '../../components/ui'
 import { apiFetch } from '../../lib/api'
 import { formatDateTime } from '../../lib/dates'
@@ -70,7 +71,6 @@ function EventsPage() {
         body: JSON.stringify({
           name: editName.trim(),
           category: editCategory,
-          // Send empty strings (not null) so backend overwrites rather than preserving old value.
           starts_at: editStartsAt.trim(),
           venue_name: editVenueName.trim(),
           venue_map_url: editVenueMapUrl.trim(),
@@ -184,19 +184,20 @@ function EventsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Events Schedule"
-        description="Add or combine events from any tradition. Guests see these details on their RSVP link."
+        title="Event"
+        italicAccent="Timeline"
+        description="Curate ceremonies, venues, and attire palettes from any tradition. Guests view these on their personal RSVP link."
         actions={
           <>
-            <div className="flex w-full min-w-0 items-center gap-1.5 rounded-lg border border-stone-200 bg-white p-1 sm:w-auto">
-              <Layers className="ml-1.5 h-4 w-4 shrink-0 text-stone-400" />
+            <div className="flex w-full min-w-0 items-center gap-1.5 rounded-[3px] border border-gold/50 bg-ivory-light p-1 sm:w-auto">
+              <Layers className="ml-2 h-3.5 w-3.5 shrink-0 text-gold-dark" />
               <select
                 aria-label="Choose a tradition template to add events from"
                 value={applyTplId}
                 onChange={(e) => setApplyTplId(e.target.value)}
-                className="min-w-0 flex-1 bg-transparent py-1 pr-2 text-base font-medium text-stone-700 sm:py-0 sm:text-xs"
+                className="min-w-0 flex-1 bg-transparent py-1.5 pr-2 text-sm text-ink sm:py-1 sm:text-xs"
               >
-                <option value="">Add events from a tradition…</option>
+                <option value="">Add from tradition…</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -207,17 +208,17 @@ function EventsPage() {
                 type="button"
                 disabled={!applyTplId || applying}
                 onClick={handleApplyTemplate}
-                className="shrink-0 rounded-md bg-saffron-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-saffron-800 disabled:opacity-40 sm:px-2.5 sm:py-1"
+                className="min-h-[34px] shrink-0 rounded-[2px] border border-gold-dark/60 bg-gold/20 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ink transition hover:bg-gold/35 disabled:opacity-40"
               >
-                {applying ? 'Adding...' : 'Apply'}
+                {applying ? 'Adding…' : 'Apply'}
               </button>
             </div>
             <button
               type="button"
               onClick={() => setShowAdd((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-[3px] bg-burgundy-900 px-4 py-2 text-xs font-medium uppercase tracking-[0.15em] text-ivory transition hover:bg-burgundy-800"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5 text-gold" />
               Add Event
             </button>
           </>
@@ -235,13 +236,14 @@ function EventsPage() {
       {showAdd && (
         <form
           onSubmit={handleAdd}
-          className="space-y-3 rounded-xl border border-stone-200 bg-white p-5"
+          className="space-y-4 rounded-[4px] border border-gold/55 bg-ivory-light p-6"
         >
-          <div className="grid gap-3 sm:grid-cols-3">
+          <p className="editorial-kicker text-[10px] text-gold-dark">New Ceremony</p>
+          <div className="grid gap-3.5 sm:grid-cols-3">
             <div>
               <label
                 htmlFor="ev-name"
-                className="mb-1 block text-xs font-medium text-stone-600"
+                className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
               >
                 Event Name
               </label>
@@ -251,13 +253,13 @@ function EventsPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Garba Night / Jaggo"
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-2 text-sm text-ink"
               />
             </div>
             <div>
               <label
                 htmlFor="ev-category"
-                className="mb-1 block text-xs font-medium text-stone-600"
+                className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
               >
                 Category
               </label>
@@ -265,7 +267,7 @@ function EventsPage() {
                 id="ev-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as typeof category)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-2 text-sm text-ink"
               >
                 <option value="pre_wedding">Pre-Wedding</option>
                 <option value="ceremony">Ceremony</option>
@@ -276,7 +278,7 @@ function EventsPage() {
             <div>
               <label
                 htmlFor="ev-starts-at"
-                className="mb-1 block text-xs font-medium text-stone-600"
+                className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
               >
                 Date &amp; Time
               </label>
@@ -285,13 +287,13 @@ function EventsPage() {
                 type="datetime-local"
                 value={startsAt}
                 onChange={(e) => setStartsAt(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-2 text-sm text-ink"
               />
             </div>
             <div>
               <label
                 htmlFor="ev-venue"
-                className="mb-1 block text-xs font-medium text-stone-600"
+                className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
               >
                 Venue Name
               </label>
@@ -300,13 +302,13 @@ function EventsPage() {
                 value={venueName}
                 onChange={(e) => setVenueName(e.target.value)}
                 placeholder="Courtyard Lawn"
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-2 text-sm text-ink"
               />
             </div>
             <div>
               <label
                 htmlFor="ev-map-url"
-                className="mb-1 block text-xs font-medium text-stone-600"
+                className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
               >
                 Google Maps URL
               </label>
@@ -314,14 +316,14 @@ function EventsPage() {
                 id="ev-map-url"
                 value={venueMapUrl}
                 onChange={(e) => setVenueMapUrl(e.target.value)}
-                placeholder="https://maps.google.com/..."
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                placeholder="https://maps.google.com/…"
+                className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-2 text-sm text-ink"
               />
             </div>
             <div>
               <label
                 htmlFor="ev-dress-code"
-                className="mb-1 block text-xs font-medium text-stone-600"
+                className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
               >
                 Dress Code
               </label>
@@ -329,72 +331,70 @@ function EventsPage() {
                 id="ev-dress-code"
                 value={dressCode}
                 onChange={(e) => setDressCode(e.target.value)}
-                placeholder="Chaniya Choli / Yellow"
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                placeholder="Emerald & Antique Gold"
+                className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-2 text-sm text-ink"
               />
             </div>
           </div>
           <div>
             <label
               htmlFor="ev-description"
-              className="mb-1 block text-xs font-medium text-stone-600"
+              className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
             >
-              Description
+              Attire &amp; Event Notes
             </label>
             <input
               id="ev-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Short note shown to guests on the RSVP page"
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+              placeholder="Short note shown to guests on their invitation"
+              className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-2 text-sm text-ink"
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2.5">
             <button
               type="button"
               onClick={() => setShowAdd(false)}
-              className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700"
+              className="min-h-[42px] rounded-[3px] border border-gold/55 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-ink hover:bg-ivory-warm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-maroon-800 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
+              className="min-h-[42px] rounded-[3px] bg-burgundy-900 px-5 py-2 text-xs font-medium uppercase tracking-[0.16em] text-ivory hover:bg-burgundy-800 disabled:opacity-60"
             >
-              {saving ? 'Saving...' : 'Save Event'}
+              {saving ? 'Saving…' : 'Save Event'}
             </button>
           </div>
         </form>
       )}
 
       {loading ? (
-        <LoadingSkeleton variant="rows" count={4} label="Loading events..." />
+        <LoadingSkeleton variant="cards" count={3} label="Loading events…" />
       ) : events.length === 0 ? (
         <EmptyState
           icon={<Calendar className="h-5 w-5" />}
           title="No events yet"
-          description="Add your first event manually, or choose a tradition template above to populate a full schedule in one click."
+          description="Add your first ceremony manually, or select a tradition blueprint above to populate a complete ritual sequence."
           actions={
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-maroon-900"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[3px] bg-burgundy-900 px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-ivory hover:bg-burgundy-800"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5 text-gold" />
               Add Event
             </button>
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {events.map((ev) => {
             let sourceTemplate: string | null = null
-            let ritualTags: string[] = []
             try {
               const meta = JSON.parse(ev.metadata_json || '{}')
               sourceTemplate = meta.source_template || null
-              ritualTags = Array.isArray(meta.ritual_tags) ? meta.ritual_tags : []
             } catch {
               // ignore invalid metadata
             }
@@ -407,13 +407,13 @@ function EventsPage() {
                 <form
                   key={ev.id}
                   onSubmit={(e) => handleSaveEdit(e, ev.id)}
-                  className="space-y-3 rounded-xl border border-saffron-500 bg-white p-4 shadow-xs"
+                  className="space-y-3 rounded-[4px] border border-gold bg-ivory-light p-5 md:col-span-2 lg:col-span-3"
                 >
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
                       <label
                         htmlFor={`edit-ev-name-${ev.id}`}
-                        className="mb-1 block text-xs font-medium text-stone-600"
+                        className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
                       >
                         Event Name
                       </label>
@@ -422,13 +422,13 @@ function EventsPage() {
                         required
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                        className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-1.5 text-sm text-ink"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor={`edit-ev-cat-${ev.id}`}
-                        className="mb-1 block text-xs font-medium text-stone-600"
+                        className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
                       >
                         Category
                       </label>
@@ -436,7 +436,7 @@ function EventsPage() {
                         id={`edit-ev-cat-${ev.id}`}
                         value={editCategory}
                         onChange={(e) => setEditCategory(e.target.value as typeof editCategory)}
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                        className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-1.5 text-sm text-ink"
                       >
                         <option value="pre_wedding">Pre-Wedding</option>
                         <option value="ceremony">Ceremony</option>
@@ -447,7 +447,7 @@ function EventsPage() {
                     <div>
                       <label
                         htmlFor={`edit-ev-starts-${ev.id}`}
-                        className="mb-1 block text-xs font-medium text-stone-600"
+                        className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
                       >
                         Date &amp; Time
                       </label>
@@ -456,13 +456,13 @@ function EventsPage() {
                         type="datetime-local"
                         value={editStartsAt}
                         onChange={(e) => setEditStartsAt(e.target.value)}
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                        className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-1.5 text-sm text-ink"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor={`edit-ev-venue-${ev.id}`}
-                        className="mb-1 block text-xs font-medium text-stone-600"
+                        className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
                       >
                         Venue Name
                       </label>
@@ -471,13 +471,13 @@ function EventsPage() {
                         value={editVenueName}
                         onChange={(e) => setEditVenueName(e.target.value)}
                         placeholder="Courtyard Lawn"
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                        className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-1.5 text-sm text-ink"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor={`edit-ev-map-${ev.id}`}
-                        className="mb-1 block text-xs font-medium text-stone-600"
+                        className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
                       >
                         Google Maps URL
                       </label>
@@ -485,14 +485,14 @@ function EventsPage() {
                         id={`edit-ev-map-${ev.id}`}
                         value={editVenueMapUrl}
                         onChange={(e) => setEditVenueMapUrl(e.target.value)}
-                        placeholder="https://maps.google.com/..."
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                        placeholder="https://maps.google.com/…"
+                        className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-1.5 text-sm text-ink"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor={`edit-ev-dress-${ev.id}`}
-                        className="mb-1 block text-xs font-medium text-stone-600"
+                        className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
                       >
                         Dress Code
                       </label>
@@ -500,24 +500,24 @@ function EventsPage() {
                         id={`edit-ev-dress-${ev.id}`}
                         value={editDressCode}
                         onChange={(e) => setEditDressCode(e.target.value)}
-                        placeholder="Chaniya Choli / Yellow"
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                        placeholder="Emerald & Antique Gold"
+                        className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-1.5 text-sm text-ink"
                       />
                     </div>
                   </div>
                   <div>
                     <label
                       htmlFor={`edit-ev-desc-${ev.id}`}
-                      className="mb-1 block text-xs font-medium text-stone-600"
+                      className="editorial-kicker mb-1 block text-[10px] text-ink-soft"
                     >
-                      Description
+                      Attire &amp; Event Notes
                     </label>
                     <input
                       id={`edit-ev-desc-${ev.id}`}
                       value={editDescription}
                       onChange={(e) => setEditDescription(e.target.value)}
-                      placeholder="Short note shown to guests on the RSVP page"
-                      className="w-full rounded-lg border border-stone-300 px-3 py-2 text-base sm:py-1.5 sm:text-sm"
+                      placeholder="Short note shown to guests on their invitation"
+                      className="min-h-[42px] w-full rounded-[3px] border border-gold/50 bg-white px-3 py-1.5 text-sm text-ink"
                     />
                   </div>
                   <div className="flex justify-end gap-2">
@@ -525,16 +525,16 @@ function EventsPage() {
                       type="button"
                       onClick={() => setEditingId(null)}
                       disabled={editSaving}
-                      className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700"
+                      className="min-h-[40px] rounded-[3px] border border-gold/55 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-ink hover:bg-ivory-warm"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={editSaving}
-                      className="rounded-lg bg-maroon-800 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
+                      className="min-h-[40px] rounded-[3px] bg-burgundy-900 px-5 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-ivory hover:bg-burgundy-800 disabled:opacity-60"
                     >
-                      {editSaving ? 'Saving...' : 'Save Changes'}
+                      {editSaving ? 'Saving…' : 'Save Changes'}
                     </button>
                   </div>
                 </form>
@@ -542,92 +542,111 @@ function EventsPage() {
             }
 
             return (
-              <div
+              <article
                 key={ev.id}
-                className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                className="flex flex-col justify-between rounded-[4px] border border-gold/45 bg-burgundy-900 p-6 text-ivory transition duration-200 hover:border-gold/80"
               >
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-stone-900">{ev.name}</h3>
-                    {ev.dress_code && (
-                      <span className="rounded-full bg-saffron-50 px-2.5 py-0.5 text-[11px] font-medium text-saffron-700 ring-1 ring-saffron-200/70">
-                        {ev.dress_code}
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="editorial-kicker text-[10px] text-gold">
+                        {formatEventCategory(ev.category)}
                       </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500">
-                    <span>{formatEventCategory(ev.category)}</span>
-                    {sourceTemplate && (
-                      <>
-                        <span aria-hidden="true" className="text-stone-300">
-                          ·
+                      {sourceTemplate && (
+                        <span className="ml-2 text-[10px] tracking-wide text-ivory/55">
+                          · {formatTemplateName(sourceTemplate, templates)}
                         </span>
-                        <span className="text-saffron-700">
-                          {formatTemplateName(sourceTemplate, templates)}
-                        </span>
-                      </>
-                    )}
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(ev)}
+                        aria-label={`Edit ${ev.name}`}
+                        title="Edit event"
+                        className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[2px] text-ivory/65 transition hover:bg-white/10 hover:text-gold-light"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(ev)}
+                        aria-label={`Delete ${ev.name}`}
+                        title="Delete event"
+                        className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[2px] text-ivory/65 transition hover:bg-rose-950/60 hover:text-rose-200"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  {ev.description && <p className="text-sm text-stone-600">{ev.description}</p>}
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-stone-500">
+
+                  <h3 className="font-display mt-3 text-3xl font-medium leading-tight tracking-tight text-ivory">
+                    {ev.name}
+                  </h3>
+
+                  <div className="mt-3 flex items-center gap-3">
+                    <DressCodeSwatches dressCode={ev.dress_code || ev.name} category={ev.category} tone="dark" />
+                    <span className="font-display text-sm italic text-gold-light">
+                      {ev.dress_code || 'Add attire note'}
+                    </span>
+                  </div>
+
+                  {ev.description && (
+                    <p className="mt-3 text-sm leading-relaxed text-ivory/75">{ev.description}</p>
+                  )}
+
+                  <div className="mt-5 space-y-2 border-t border-gold/20 pt-4 text-xs text-ivory/80">
                     {formattedTime ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5" />
-                        {formattedTime}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-3.5 w-3.5 shrink-0 text-gold" />
+                        <span>{formattedTime}</span>
+                      </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => startEdit(ev)}
-                        className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 hover:bg-amber-100"
+                        className="inline-flex items-center gap-2 text-gold-light/90 underline underline-offset-4 hover:text-ivory"
                       >
-                        <Calendar className="h-3 w-3" />
-                        Date TBD — add
+                        <Calendar className="h-3.5 w-3.5 text-gold" />
+                        Date TBD — set timing
                       </button>
                     )}
+
                     {ev.venue_name ? (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {ev.venue_name}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-gold" />
+                        <span>{ev.venue_name}</span>
+                      </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => startEdit(ev)}
-                        className="inline-flex items-center gap-1 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-600 hover:bg-stone-200"
+                        className="inline-flex items-center gap-2 text-ivory/65 underline underline-offset-4 hover:text-ivory"
                       >
-                        <MapPin className="h-3 w-3" />
-                        Venue TBD
+                        <MapPin className="h-3.5 w-3.5 text-gold/70" />
+                        Venue TBD — add location
                       </button>
                     )}
-                    {ritualTags.map((tag) => (
-                      <span key={tag} className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px]">
-                        #{tag}
-                      </span>
-                    ))}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
+
+                <div className="mt-6 grid grid-cols-2 gap-2 pt-3">
                   <button
                     type="button"
                     onClick={() => startEdit(ev)}
-                    aria-label={`Edit ${ev.name}`}
-                    className="rounded-lg p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 sm:p-1.5"
-                    title="Edit event details"
+                    className="min-h-[40px] rounded-[2px] border border-gold/60 px-2 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-ivory transition hover:border-gold hover:bg-gold/15"
                   >
-                    <Pencil className="h-4 w-4" />
+                    View Itinerary
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(ev)}
-                    aria-label={`Delete ${ev.name}`}
-                    className="rounded-lg p-2 text-stone-400 transition hover:bg-red-50 hover:text-red-600 sm:p-1.5"
-                    title="Delete event"
+                  <Link
+                    to="/weddings/$weddingId/guests"
+                    params={{ weddingId }}
+                    className="flex min-h-[40px] items-center justify-center rounded-[2px] border border-gold/30 px-2 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-gold-light transition hover:border-gold/70 hover:text-ivory"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                    Manage Guests
+                  </Link>
                 </div>
-              </div>
+              </article>
             )
           })}
         </div>
