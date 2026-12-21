@@ -60,7 +60,7 @@ pub async fn list_households(
     let households: Vec<Household> = sqlx::query_as(
         "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
                 needs_accommodation, arrival_at, arrival_mode, arrival_notes,
-                departure_at, notes, created_at
+                departure_at, notes, checked_in_at, check_in_notes, created_at
          FROM households WHERE wedding_id = ? ORDER BY created_at DESC",
     )
     .bind(&wedding_id)
@@ -311,6 +311,8 @@ pub async fn create_household(
             arrival_notes: None,
             departure_at: None,
             notes: body.notes.clone(),
+            checked_in_at: None,
+            check_in_notes: None,
             created_at,
         },
         guests,
@@ -332,7 +334,7 @@ pub async fn update_household(
     let current: Household = sqlx::query_as(
         "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
                 needs_accommodation, arrival_at, arrival_mode, arrival_notes,
-                departure_at, notes, created_at
+                departure_at, notes, checked_in_at, check_in_notes, created_at
          FROM households WHERE id = ? AND wedding_id = ?",
     )
     .bind(&household_id)
@@ -413,6 +415,8 @@ pub async fn update_household(
         arrival_notes: body.arrival_notes.clone().or(current.arrival_notes),
         departure_at: body.departure_at.clone().or(current.departure_at),
         notes: body.notes.clone().or(current.notes),
+        checked_in_at: current.checked_in_at,
+        check_in_notes: current.check_in_notes,
         created_at: current.created_at,
     };
 
@@ -664,7 +668,7 @@ pub async fn save_household(
     let current: Household = sqlx::query_as(
         "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
                 needs_accommodation, arrival_at, arrival_mode, arrival_notes,
-                departure_at, notes, created_at
+                departure_at, notes, checked_in_at, check_in_notes, created_at
          FROM households WHERE id = ? AND wedding_id = ?",
     )
     .bind(&household_id)
@@ -746,6 +750,8 @@ pub async fn save_household(
         arrival_notes: current.arrival_notes,
         departure_at: current.departure_at,
         notes: current.notes,
+        checked_in_at: current.checked_in_at,
+        check_in_notes: current.check_in_notes,
         created_at: current.created_at,
     };
 

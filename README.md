@@ -14,14 +14,15 @@ Peak South Asian wedding season runs through **winter (November–February)**. F
 - **Zero-Login Guest RSVPs & WhatsApp:** Every household receives an unguessable `/rsvp/:token` link shareable via WhatsApp. Optionally configure Meta's WhatsApp Cloud API to send templated invites and broadcasts and track delivery logs.
 - **Dietary Preferences & Catering Reports:** Structured per-guest dietary preferences (`vegetarian`, `jain`, `vegan`, `eggetarian`, `non_veg`, `other`, `unspecified`) and allergies, rolled up into per-event catering reports.
 - **Ritual & *Samagri* Checklists:** Track tasks by event, category (`ritual`, `samagri`, `attire`, `gifting`, `logistics`, `vendor`, `other`), and side (`bride`, `groom`, `shared`).
-- **Hospitality Room Allocation:** Manage hotel rooms and assign households to rooms.
+- **Hospitality Room Allocation & Day-Of Check-In:** Manage hotel rooms, assign households to rooms, search arrivals quickly, and check families in at the hospitality desk.
+- **Offline PWA Support:** Installable Progressive Web App with Workbox app-shell precaching, IndexedDB snapshots, and delta-based background sync so hospitality check-in desks keep working at low-connectivity venues (see [`docs/offline-pwa.md`](docs/offline-pwa.md)).
 
 ## Tech Stack
 
 | Layer | Stack |
 |---|---|
 | Backend | Rust, Actix Web 4, SQLx 0.8 (SQLite), Argon2, JWT (`jsonwebtoken`), `reqwest` |
-| Frontend | React 19, TypeScript, Vite 6, TanStack Router, Tailwind CSS v4, `read-excel-file`, `lucide-react` |
+| Frontend | React 19, TypeScript, Vite 6, TanStack Router, Tailwind CSS v4, `vite-plugin-pwa` (Workbox), IndexedDB, `read-excel-file`, `lucide-react` |
 
 ## Prerequisites
 
@@ -42,7 +43,7 @@ cd frontend
 npm run dev
 ```
 
-The Vite dev server proxies `/api` requests to `http://localhost:8080`. SQLite migrations (`backend/migrations/0001`–`0007`) run automatically on startup.
+The Vite dev server proxies `/api` requests to `http://localhost:8080`. SQLite migrations (`backend/migrations/0001`–`0008`) run automatically on startup.
 
 ## Configuration
 
@@ -89,7 +90,7 @@ Baraat is sized for a single **AWS EC2 `t3.micro` (Free Tier)** instance running
 
 Deployment artifacts live in [`deploy/`](deploy/):
 
-- [`deploy/nginx.conf`](deploy/nginx.conf) — serves the built SPA from `/var/www/baraat` with `try_files` fallback and reverse-proxies `/api/` to `http://127.0.0.1:8080`.
+- [`deploy/nginx.conf`](deploy/nginx.conf) — serves the built SPA from `/var/www/baraat` with `try_files` fallback, `no-cache` headers for Service Worker & manifest files, and reverse-proxies `/api/` to `http://127.0.0.1:8080`.
 - [`deploy/baraat.service`](deploy/baraat.service) — `systemd` unit managing the compiled Rust release binary.
 
 Build the frontend bundle locally and upload it to `/var/www/baraat` — Nginx serves the static files directly, so Node.js is not required on the EC2 instance (avoiding `@tailwindcss/oxide` native binding / `glibc` issues on Amazon Linux and keeping `t3.micro` memory usage minimal).
@@ -149,9 +150,10 @@ baraat/
 │   └── ngrok.service
 ├── docs/
 │   ├── architecture.md          # System architecture, ER diagram, templates & API surface
+│   ├── offline-pwa.md           # PWA offline support & day-of check-in guide
 │   └── problem-space.md         # Domain exploration & MVP wedges
 ├── backend/                     # Rust + Actix Web + SQLx API
-│   ├── migrations/              # Embedded SQLite migrations (0001–0007)
+│   ├── migrations/              # Embedded SQLite migrations (0001–0008)
 │   ├── src/                     # App modules, templates, dietary, WhatsApp & routes
 │   └── tests/                   # End-to-end API integration tests
 ├── frontend/                    # React + Vite + TanStack Router + Tailwind v4 UI
@@ -163,4 +165,5 @@ baraat/
 ## Documentation
 
 - [System Architecture (`docs/architecture.md`)](docs/architecture.md) — architecture diagram, cultural templates, data model, API surface, and roadmap.
+- [PWA Offline Support & Day-Of Check-In (`docs/offline-pwa.md`)](docs/offline-pwa.md) — offline architecture, delta-sync model, venue prep checklist, and deployment notes.
 - [Domain & Problem Space (`docs/problem-space.md`)](docs/problem-space.md) — South Asian wedding planning challenges and product wedges.

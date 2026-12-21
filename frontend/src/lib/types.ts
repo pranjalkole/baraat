@@ -182,6 +182,8 @@ export interface Household {
   arrival_notes: string | null
   departure_at: string | null
   notes: string | null
+  checked_in_at: string | null
+  check_in_notes: string | null
   created_at: string
 }
 

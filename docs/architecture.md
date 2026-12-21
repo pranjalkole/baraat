@@ -60,12 +60,13 @@ flowchart LR
 | Layer | Technology | Rationale |
 |---|---|---|
 | Backend | **Rust + Actix Web 4** | Fast, memory-safe, strongly typed REST API |
-| Database | **SQLite via SQLx (`0.8`)** | Zero-setup local development with embedded migrations (`0001`–`0007`); standard SQL types (`TEXT` UUIDs, ISO-8601 timestamps) make future PostgreSQL migration straightforward |
+| Database | **SQLite via SQLx (`0.8`)** | Zero-setup local development with embedded migrations (`0001`–`0008`); standard SQL types (`TEXT` UUIDs, ISO-8601 timestamps) make future PostgreSQL migration straightforward |
 | Auth | **Argon2 + JWT (`jsonwebtoken`)** | Multi-account organizer auth; public guest RSVP routes stay zero-login via per-household tokens |
 | HTTP Client | **`reqwest` (`rustls-tls`)** | Sends templated WhatsApp invites and broadcasts via Meta's Graph API |
 | Frontend | **Vite + TypeScript + React 19** | Fast dev server and type-safe UI |
 | Routing | **TanStack Router** (file-based plugin) | Type-safe route params (`$weddingId`, `$token`) and auto code-splitting |
 | Styling | **Tailwind CSS v4** (`@tailwindcss/vite`) | Zero-config Vite integration with custom saffron/maroon theme tokens |
+| PWA & Offline | **`vite-plugin-pwa` (Workbox) + IndexedDB** | Installable app-shell precaching, snapshot storage, and delta-based offline sync for hospitality check-in desks |
 | Spreadsheet Import | **`read-excel-file`** | Client-side `.xlsx` parsing alongside CSV import before posting to `POST /api/weddings/{id}/guests/import` |
 
 ---
@@ -121,6 +122,7 @@ erDiagram
 - **Deduplication & uniqueness (`0004_dedupe_households_guests.sql`, `0005_dedupe_households_phone.sql`):** Merges duplicate records and enforces unique indexes on case-insensitive household name per wedding, case-insensitive guest name per household, and normalized non-empty phone number per wedding.
 - **Structured dietary tracking (`0006_guest_dietary_preferences.sql`):** Adds `guests.dietary_pref` (`unspecified`, `vegetarian`, `jain`, `vegan`, `eggetarian`, `non_veg`, `other`) and `guests.allergies`, with alias normalization in `backend/src/dietary.rs` (strict on API writes, lenient on spreadsheet import).
 - **Ritual & *samagri* checklists (`0007_ritual_checklists.sql`):** Adds `checklist_items` with optional `event_id` FK (`ON DELETE SET NULL`), category/side checks, completion state, and `source_template` attribution.
+- **Day-of household check-in (`0008_household_checkin.sql`):** Adds nullable `checked_in_at` and `check_in_notes` columns to `households` for check-in desk tracking online and offline (see [`docs/offline-pwa.md`](offline-pwa.md)).
 - **Zero-login guest flow:** Every household gets an unguessable `rsvp_token` used in `/rsvp/:token` and shared directly through WhatsApp (`https://wa.me/...` or optional Cloud API templates).
 - **Cascade integrity:** `PRAGMA foreign_keys = ON` is enabled on every SQLite connection pool startup.
 
@@ -136,7 +138,7 @@ erDiagram
 | Events | `GET/POST /api/weddings/{id}/events`, `PUT/DELETE /api/weddings/{id}/events/{eid}`, `POST /api/weddings/{id}/events/apply-template` | JWT (owner-scoped) |
 | Checklists | `GET/POST /api/weddings/{id}/checklists`, `PUT/DELETE /api/weddings/{id}/checklists/{item_id}`, `POST /api/weddings/{id}/checklists/apply-template` | JWT (owner-scoped) |
 | Households & Guests | `GET/POST /api/weddings/{id}/households`, `PUT/DELETE /api/weddings/{id}/households/{hid}`, `POST .../invites`, `PUT /api/weddings/{id}/guests/{gid}/dietary`, `POST /api/weddings/{id}/guests/import` | JWT (owner-scoped) |
-| Hospitality | `GET/POST /api/weddings/{id}/rooms`, `PUT .../assignments`, `DELETE .../rooms/{rid}` | JWT (owner-scoped) |
+| Hospitality | `GET/POST /api/weddings/{id}/rooms`, `PUT .../assignments`, `DELETE .../rooms/{rid}`, `PATCH /api/weddings/{id}/households/{hid}/check-in` | JWT (owner-scoped) |
 | WhatsApp | `GET /api/whatsapp/status`, `GET /api/weddings/{id}/whatsapp/messages`, `POST /api/weddings/{id}/households/{hid}/whatsapp/send`, `POST /api/weddings/{id}/whatsapp/broadcast` | JWT (owner-scoped) |
 | Public RSVP | `GET/PUT /api/public/rsvp/{token}` | Household token |
 
@@ -149,7 +151,8 @@ baraat/
 ├── README.md                    # Setup, env vars, and quick start
 ├── docs/
 │   ├── problem-space.md         # Domain exploration & MVP wedges
-│   └── architecture.md          # This document
+│   ├── architecture.md          # This document
+│   └── offline-pwa.md           # PWA offline support & day-of check-in guide
 ├── test-data/
 │   └── guest-import/            # Sample CSV & XLSX fixtures for guest import
 ├── backend/                     # Rust + Actix Web + SQLx
@@ -160,7 +163,8 @@ baraat/
 │   │   ├── 0004_dedupe_households_guests.sql
 │   │   ├── 0005_dedupe_households_phone.sql
 │   │   ├── 0006_guest_dietary_preferences.sql
-│   │   └── 0007_ritual_checklists.sql
+│   │   ├── 0007_ritual_checklists.sql
+│   │   └── 0008_household_checkin.sql
 │   ├── src/
 │   │   ├── lib.rs               # App factory & DB init (shared with tests)
 │   │   ├── main.rs              # HTTP server bootstrap & CORS
@@ -174,22 +178,23 @@ baraat/
 │   │   └── routes/              # Feature route handlers (9 modules)
 │   └── tests/api_tests.rs       # End-to-end integration tests (in-memory SQLite)
 └── frontend/                    # Vite + TS + TanStack Router + React + Tailwind v4
+    ├── public/                  # Branded PWA icons & favicon.svg
     └── src/
-        ├── components/          # ConfirmDialog, EditHouseholdDialog, GuestDietaryEditor, GuestImportPanel
-        ├── lib/                 # api.ts, auth.ts, dates.ts, dietary.ts, spreadsheetImport.ts, types.ts
+        ├── components/          # ConfirmDialog, EditHouseholdDialog, GuestDietaryEditor, GuestImportPanel, OfflineStatusBanner, PwaPrompt
+        ├── lib/                 # api.ts, auth.ts, dates.ts, dietary.ts, offlineDb.ts, offlineSync.ts, spreadsheetImport.ts, types.ts, useOnlineStatus.ts
         └── routes/
             ├── __root.tsx
             ├── index.tsx
             ├── login.tsx
             ├── rsvp.$token.tsx
             └── weddings.$weddingId/
-                ├── route.tsx        # Workspace layout & tab nav
+                ├── route.tsx        # Workspace layout, tab nav & offline banner
                 ├── index.tsx        # Overview
                 ├── events.tsx       # Events & template applicator
                 ├── checklists.tsx   # Ritual & samagri checklists
                 ├── guests.tsx       # Households, RSVPs, import & WhatsApp
                 ├── catering.tsx     # Dietary & allergy catering report
-                └── hospitality.tsx  # Rooms & assignments
+                └── hospitality.tsx  # Rooms, assignments, day-of check-in & offline cache
 ```
 
 ---
@@ -225,4 +230,5 @@ cd frontend && npm run build
 - **Two-family budget & vendor management** (event-wise & side-wise splits, per-plate catering calculators, milestone payment logs).
 - **Household-linked duty rosters** (linking checklist `assigned_to` assignments directly to `households` — ritual & *samagri* checklists are already implemented).
 - **Digital *shagun* / gifting ledger** mapped by household and event.
-- **PWA offline support** for day-of hospitality check-in desks at low-connectivity venues.
+
+*(Implemented: **PWA offline support & day-of hospitality check-in** — see [`docs/offline-pwa.md`](offline-pwa.md).)*

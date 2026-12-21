@@ -1,13 +1,17 @@
 use std::collections::HashMap;
 
-use actix_web::{delete, get, post, put, web, HttpResponse};
+use actix_web::{delete, get, patch, post, put, web, HttpResponse};
+use chrono::Utc;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use crate::{
     auth::AuthenticatedUser,
     error::ApiError,
-    models::{CreateRoomRequest, Room, RoomDetail, SetRoomAssignmentsRequest},
+    models::{
+        CreateRoomRequest, Household, Room, RoomDetail, SetRoomAssignmentsRequest,
+        UpdateHouseholdCheckInRequest,
+    },
     routes::ensure_wedding_owner,
 };
 
@@ -182,4 +186,75 @@ pub async fn delete_room(
         .await?;
 
     Ok(HttpResponse::NoContent().finish())
+}
+
+#[patch("/weddings/{wedding_id}/households/{household_id}/check-in")]
+pub async fn check_in_household(
+    pool: web::Data<SqlitePool>,
+    auth: AuthenticatedUser,
+    path: web::Path<(String, String)>,
+    body: web::Json<UpdateHouseholdCheckInRequest>,
+) -> Result<HttpResponse, ApiError> {
+    let (wedding_id, household_id) = path.into_inner();
+    ensure_wedding_owner(pool.get_ref(), &wedding_id, &auth.id).await?;
+
+    let current: Option<Household> = sqlx::query_as(
+        "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
+                needs_accommodation, arrival_at, arrival_mode, arrival_notes,
+                departure_at, notes, checked_in_at, check_in_notes, created_at
+         FROM households WHERE id = ? AND wedding_id = ?",
+    )
+    .bind(&household_id)
+    .bind(&wedding_id)
+    .fetch_optional(pool.get_ref())
+    .await?;
+
+    let current =
+        current.ok_or_else(|| ApiError::NotFound("Household not found".to_string()))?;
+
+    let checked_in_at = if body.checked_in {
+        Some(
+            current
+                .checked_in_at
+                .unwrap_or_else(|| Utc::now().to_rfc3339()),
+        )
+    } else {
+        None
+    };
+
+    let check_in_notes = match body.check_in_notes.as_deref() {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        }
+        None => current.check_in_notes,
+    };
+
+    sqlx::query(
+        "UPDATE households SET checked_in_at = ?, check_in_notes = ?
+         WHERE id = ? AND wedding_id = ?",
+    )
+    .bind(&checked_in_at)
+    .bind(&check_in_notes)
+    .bind(&household_id)
+    .bind(&wedding_id)
+    .execute(pool.get_ref())
+    .await?;
+
+    let updated: Household = sqlx::query_as(
+        "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
+                needs_accommodation, arrival_at, arrival_mode, arrival_notes,
+                departure_at, notes, checked_in_at, check_in_notes, created_at
+         FROM households WHERE id = ? AND wedding_id = ?",
+    )
+    .bind(&household_id)
+    .bind(&wedding_id)
+    .fetch_one(pool.get_ref())
+    .await?;
+
+    Ok(HttpResponse::Ok().json(updated))
 }

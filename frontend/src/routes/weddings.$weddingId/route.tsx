@@ -13,10 +13,15 @@ import {
   X,
 } from 'lucide-react'
 import { BaraatMonogram } from '../../components/editorial'
-import { apiFetch } from '../../lib/api'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { OfflineStatusBanner } from '../../components/OfflineStatusBanner'
+import { apiFetch, isNetworkError } from '../../lib/api'
 import { clearAuth, getStoredUser, getToken } from '../../lib/auth'
 import { formatDateRange } from '../../lib/dates'
 import { formatTemplateName } from '../../lib/labels'
+import { clearSnapshots, getSnapshot, saveSnapshot } from '../../lib/offlineDb'
+import { resetSyncAuthFlag } from '../../lib/offlineSync'
+import { useOnlineStatus } from '../../lib/useOnlineStatus'
 import type { CulturalTemplate, Wedding } from '../../lib/types'
 
 export const Route = createFileRoute('/weddings/$weddingId')({
@@ -30,7 +35,10 @@ function WeddingLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const [wedding, setWedding] = useState<Wedding | null>(null)
   const [templates, setTemplates] = useState<CulturalTemplate[]>([])
+  const [weddingCachedAt, setWeddingCachedAt] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false)
+  const { pendingCount } = useOnlineStatus()
   const [showEdit, setShowEdit] = useState(false)
   const [editTitle, setEditTitle] = useState('')
   const [editCity, setEditCity] = useState('')
@@ -101,19 +109,54 @@ function WeddingLayout() {
       navigate({ to: '/login' })
       return
     }
+    resetSyncAuthFlag()
+    let cancelled = false
     setLoadError(null)
-    Promise.all([
-      apiFetch<Wedding>(`/weddings/${weddingId}`),
-      apiFetch<CulturalTemplate[]>('/templates', { skipAuth: true }).catch(() => []),
-    ])
-      .then(([w, t]) => {
+
+    async function loadWorkspace() {
+      try {
+        const [w, t] = await Promise.all([
+          apiFetch<Wedding>(`/weddings/${weddingId}`),
+          apiFetch<CulturalTemplate[]>('/templates', { skipAuth: true }).catch(() => []),
+        ])
+        if (cancelled) return
         setWedding(w)
         setTemplates(t)
-      })
-      .catch((err) => {
+        const snap = await saveSnapshot(weddingId, 'wedding', w)
+        if (t.length > 0) {
+          await saveSnapshot(weddingId, 'templates', t)
+        }
+        setWeddingCachedAt(snap.updatedAt)
+      } catch (err) {
+        if (cancelled) return
+        if (isNetworkError(err)) {
+          const [cachedWedding, cachedTemplates] = await Promise.all([
+            getSnapshot<Wedding>(weddingId, 'wedding').catch(() => null),
+            getSnapshot<CulturalTemplate[]>(weddingId, 'templates').catch(() => null),
+          ])
+          if (cancelled) return
+          if (cachedWedding) {
+            setWedding(cachedWedding.data)
+            setTemplates(cachedTemplates?.data ?? [])
+            setWeddingCachedAt(cachedWedding.updatedAt)
+            return
+          }
+        }
         setLoadError(err instanceof Error ? err.message : 'Could not load this wedding.')
-      })
+      }
+    }
+
+    void loadWorkspace()
+    return () => {
+      cancelled = true
+    }
   }, [weddingId, navigate])
+
+  async function performSignOut() {
+    await clearSnapshots()
+    clearAuth()
+    navigate({ to: '/login' })
+  }
 
   const templateName = wedding ? formatTemplateName(wedding.culture_template, templates) : null
 
@@ -223,8 +266,11 @@ function WeddingLayout() {
               <button
                 type="button"
                 onClick={() => {
-                  clearAuth()
-                  navigate({ to: '/login' })
+                  if (pendingCount > 0) {
+                    setShowSignOutConfirm(true)
+                  } else {
+                    void performSignOut()
+                  }
                 }}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[3px] border border-gold/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ivory transition hover:border-gold hover:bg-gold/10"
               >
@@ -262,6 +308,8 @@ function WeddingLayout() {
           </div>
         </div>
       </header>
+
+      <OfflineStatusBanner cachedAt={weddingCachedAt} />
 
       <main className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
         {loadError ? (
@@ -421,6 +469,19 @@ function WeddingLayout() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={showSignOutConfirm}
+        title="Unsynced offline changes"
+        description={`You have ${pendingCount} offline update${pendingCount === 1 ? '' : 's'} waiting to sync. They will remain queued on this device until you sign back in, while cached guest data will be cleared for privacy.`}
+        confirmLabel="Sign out anyway"
+        destructive
+        onConfirm={() => {
+          setShowSignOutConfirm(false)
+          void performSignOut()
+        }}
+        onCancel={() => setShowSignOutConfirm(false)}
+      />
     </div>
   )
 }

@@ -69,6 +69,7 @@ pub fn configure_api(cfg: &mut web::ServiceConfig) {
             .service(routes::hospitality::create_room)
             .service(routes::hospitality::set_room_assignments)
             .service(routes::hospitality::delete_room)
+            .service(routes::hospitality::check_in_household)
             .service(routes::public_rsvp::get_public_rsvp)
             .service(routes::public_rsvp::submit_public_rsvp)
             .service(routes::whatsapp::get_whatsapp_status)

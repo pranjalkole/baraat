@@ -196,6 +196,8 @@ pub struct Household {
     pub arrival_notes: Option<String>,
     pub departure_at: Option<String>,
     pub notes: Option<String>,
+    pub checked_in_at: Option<String>,
+    pub check_in_notes: Option<String>,
     pub created_at: String,
 }
 
@@ -391,6 +393,12 @@ pub struct CreateRoomRequest {
 #[derive(Debug, Deserialize)]
 pub struct SetRoomAssignmentsRequest {
     pub household_ids: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateHouseholdCheckInRequest {
+    pub checked_in: bool,
+    pub check_in_notes: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]

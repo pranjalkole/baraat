@@ -1223,3 +1223,80 @@ async fn test_batch_invites_and_save_household_transaction() {
         .collect();
     assert_eq!(kabir_rsvps.len(), 2);
 }
+
+#[actix_web::test]
+async fn household_check_in_and_undo() {
+    let pool = init_pool("sqlite::memory:").await.unwrap();
+    let config = test_config();
+    let app = test::init_service(
+        App::new()
+            .app_data(web::Data::new(pool))
+            .app_data(web::Data::new(config))
+            .configure(configure_api),
+    )
+    .await;
+
+    let req = test::TestRequest::post()
+        .uri("/api/auth/register")
+        .set_json(json!({
+            "email": "desk@baraat.test",
+            "password": "password123",
+            "name": "Desk Host"
+        }))
+        .to_request();
+    let auth: Value = test::call_and_read_body_json(&app, req).await;
+    let token = auth["token"].as_str().unwrap().to_string();
+
+    let req = test::TestRequest::post()
+        .uri("/api/weddings")
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "title": "Check-In Test Wedding",
+            "culture_template": "custom",
+            "seed_template_events": false
+        }))
+        .to_request();
+    let wedding: Value = test::call_and_read_body_json(&app, req).await;
+    let wedding_id = wedding["id"].as_str().unwrap().to_string();
+
+    let req = test::TestRequest::post()
+        .uri(&format!("/api/weddings/{wedding_id}/households"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "name": "Mehta Family",
+            "needs_accommodation": true,
+            "guests": [{ "full_name": "Anil Mehta" }]
+        }))
+        .to_request();
+    let hh: Value = test::call_and_read_body_json(&app, req).await;
+    let hh_id = hh["id"].as_str().unwrap().to_string();
+    assert!(hh["checked_in_at"].is_null());
+
+    // Check in with note
+    let req = test::TestRequest::patch()
+        .uri(&format!("/api/weddings/{wedding_id}/households/{hh_id}/check-in"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "checked_in": true,
+            "check_in_notes": "Welcome hamper handed over"
+        }))
+        .to_request();
+    let res = test::call_service(&app, req).await;
+    assert_eq!(res.status(), 200);
+    let body: Value = test::read_body_json(res).await;
+    assert!(body["checked_in_at"].as_str().is_some());
+    assert_eq!(body["check_in_notes"], "Welcome hamper handed over");
+
+    // Undo check-in
+    let req = test::TestRequest::patch()
+        .uri(&format!("/api/weddings/{wedding_id}/households/{hh_id}/check-in"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "checked_in": false
+        }))
+        .to_request();
+    let res = test::call_service(&app, req).await;
+    assert_eq!(res.status(), 200);
+    let body: Value = test::read_body_json(res).await;
+    assert!(body["checked_in_at"].is_null());
+}

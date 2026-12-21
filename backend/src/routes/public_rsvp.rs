@@ -18,7 +18,7 @@ pub async fn get_public_rsvp(
     let household: Household = sqlx::query_as(
         "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
                 needs_accommodation, arrival_at, arrival_mode, arrival_notes,
-                departure_at, notes, created_at
+                departure_at, notes, checked_in_at, check_in_notes, created_at
          FROM households WHERE rsvp_token = ?",
     )
     .bind(&token)
@@ -109,7 +109,7 @@ pub async fn submit_public_rsvp(
     let household: Household = sqlx::query_as(
         "SELECT id, wedding_id, name, side, vip_tier, phone, rsvp_token,
                 needs_accommodation, arrival_at, arrival_mode, arrival_notes,
-                departure_at, notes, created_at
+                departure_at, notes, checked_in_at, check_in_notes, created_at
          FROM households WHERE rsvp_token = ?",
     )
     .bind(&token)

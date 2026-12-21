@@ -8,11 +8,21 @@ export class ApiClientError extends Error {
   }
 }
 
+export function isNetworkError(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return true
+  }
+  if (err instanceof ApiClientError) {
+    return false
+  }
+  return err instanceof TypeError
+}
+
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit & { skipAuth?: boolean } = {},
+  options: RequestInit & { skipAuth?: boolean; skipAuthRedirect?: boolean } = {},
 ): Promise<T> {
-  const { skipAuth, headers, ...rest } = options
+  const { skipAuth, skipAuthRedirect, headers, ...rest } = options
   const token = getToken()
 
   const reqHeaders = new Headers(headers)
@@ -29,9 +39,11 @@ export async function apiFetch<T>(
   })
 
   if (res.status === 401 && !skipAuth) {
-    clearAuth()
-    if (window.location.pathname !== '/login') {
-      window.location.href = '/login'
+    if (!skipAuthRedirect) {
+      clearAuth()
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     throw new ApiClientError('Session expired. Please sign in again.', 401)
   }
