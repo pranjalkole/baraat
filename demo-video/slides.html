@@ -549,13 +549,13 @@
       <div class="timer-pill" id="timerPill">03:00</div>
 
       <!-- SLIDE 1: TITLE -->
-      <section class="slide hero active" data-notes="0:00–0:15 (15s) · Hi everyone. This is Baraat — a full-stack web application built specifically for planning South Asian weddings, or shaadis. In the next two and a half minutes, I'll walk through what Baraat does, its tech stack and architecture, and how we deployed it on AWS EC2.">
+      <section class="slide hero active" data-notes="0:00–0:25 (25s, incl. Slide 2) · Hi everyone. This is Baraat — built for peak winter South Asian weddings, or shaadis, from November to February. Let me show you what it solves and how it works live.">
         <div class="decor-ring"></div>
         <div class="decor-ring-inner"></div>
         <span class="eyebrow">Demo Presentation · ≤ 3 Minutes</span>
         <h1>Baraat</h1>
         <p class="subtitle">
-          A full-stack planner built specifically for South Asian weddings (<em>shaadis</em>) — multi-event schedules, household-first RSVPs, catering, checklists, and hospitality.
+          Built for peak winter South Asian weddings (<em>shaadis</em>, Nov–Feb) — multi-event schedules, household-first RSVPs, catering, checklists, and offline day-of check-in.
         </p>
         <div class="pill-row">
           <span class="pill accent">1 · About the Project</span>
@@ -565,10 +565,10 @@
       </section>
 
       <!-- SLIDE 2: PROBLEM SPACE -->
-      <section class="slide" data-notes="0:15–0:40 (25s) · Generic one-day wedding planners break down quickly on a shaadi. A South Asian wedding usually spans four to eight events, with different subsets of guests invited to each one. Invitations go out to whole families rather than individuals, and most coordination — especially with older relatives — happens on WhatsApp, not email or mobile apps.">
-        <span class="eyebrow">About the Project</span>
+      <section class="slide" data-notes="0:10–0:25 (15s) · Generic one-day planners break down on a winter shaadi: there are four to eight events, whole families invited to different subsets, winter fog and flight delays to track, and older relatives who live on WhatsApp. Let me show you Baraat working live.">
+        <span class="eyebrow">Winter Shaadi Season · Nov–Feb</span>
         <h2>Why <em>Shaadis</em> Need Different Software</h2>
-        <p class="subtitle">Generic one-day Western wedding tools and messy spreadsheets break down on real South Asian weddings.</p>
+        <p class="subtitle">Generic one-day Western wedding tools and messy spreadsheets break down on peak winter South Asian weddings.</p>
         <div class="grid-3">
           <article class="card">
             <div class="icon-badge">
@@ -650,15 +650,15 @@
               <div class="icon-badge">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
               </div>
-              <h3>Hospitality Rooms</h3>
+              <h3>Hospitality &amp; Offline PWA</h3>
             </div>
-            <p>Manage hotel room blocks and assign out-of-town households cleanly for smooth check-in coordination.</p>
+            <p>Allocate hotel rooms and run day-of household check-in offline at low-signal venues with delta-based sync.</p>
           </article>
         </div>
       </section>
 
       <!-- SLIDE 4: TECH STACK -->
-      <section class="slide" data-notes="1:00–1:25 (25s) · Under the hood, the backend is written in Rust with Actix Web 4 for a fast, memory-safe REST API, backed by SQLite through SQLx 0.8 with seven embedded migrations that run automatically on startup. Authentication uses Argon2 password hashing and JWTs, and outbound WhatsApp calls use reqwest. The frontend is React 19, TypeScript, Vite 6, TanStack Router, Tailwind CSS v4, and read-excel-file.">
+      <section class="slide" data-notes="Under the hood, the backend is Rust with Actix Web 4 and SQLite via SQLx 0.8 with eight embedded migrations. Authentication uses Argon2 and JWTs. The frontend is React 19, TypeScript, Vite 6, TanStack Router, Tailwind v4, and vite-plugin-pwa with IndexedDB for offline check-in.">
         <span class="eyebrow">Tech Stack &amp; Architecture</span>
         <h2>Lightweight, Type-Safe Full-Stack</h2>
         <p class="subtitle">Chosen for low memory footprint, fast startup, and end-to-end type safety.</p>
@@ -669,7 +669,7 @@
             </div>
             <div class="stack-list">
               <div class="stack-item"><strong>Actix Web 4</strong><span>Fast, memory-safe async REST API under <code>/api/*</code></span></div>
-              <div class="stack-item"><strong>SQLx 0.8 + SQLite</strong><span>7 embedded migrations (<code>0001</code>–<code>0007</code>), FK checks ON</span></div>
+              <div class="stack-item"><strong>SQLx 0.8 + SQLite</strong><span>8 embedded migrations (<code>0001</code>–<code>0008</code>), FK checks ON</span></div>
               <div class="stack-item"><strong>Argon2 + JWT</strong><span>Organizer accounts &amp; owner-scoped Bearer auth</span></div>
               <div class="stack-item"><strong>reqwest (rustls)</strong><span>Optional Meta WhatsApp Cloud API broadcasts</span></div>
               <div class="stack-item"><strong>dotenvy + tracing</strong><span>Env-based config &amp; structured logging</span></div>
@@ -683,8 +683,8 @@
               <div class="stack-item"><strong>React 19 + TS 5.8</strong><span>Component-driven organizer &amp; guest RSVP UI</span></div>
               <div class="stack-item"><strong>Vite 6</strong><span>Fast builds &amp; dev proxy (<code>/api → :8080</code>)</span></div>
               <div class="stack-item"><strong>TanStack Router</strong><span>File-based routing with typed <code>$weddingId</code> &amp; <code>$token</code></span></div>
-              <div class="stack-item"><strong>Tailwind CSS v4</strong><span>Custom saffron &amp; maroon design tokens</span></div>
-              <div class="stack-item"><strong>read-excel-file</strong><span>Client-side CSV &amp; multi-sheet <code>.xlsx</code> guest import</span></div>
+              <div class="stack-item"><strong>Tailwind CSS v4</strong><span>Royal editorial burgundy, ivory &amp; antique gold theme</span></div>
+              <div class="stack-item"><strong>PWA + IndexedDB</strong><span>Workbox precache, offline delta sync &amp; <code>read-excel-file</code></span></div>
             </div>
           </div>
         </div>
@@ -757,7 +757,7 @@
             <rect x="896" y="106" width="178" height="112" rx="14" fill="#4c1111" />
             <text x="985" y="146" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">SQLite</text>
             <text x="985" y="170" text-anchor="middle" font-size="13" fill="#ffedd5">baraat.db via SQLx</text>
-            <text x="985" y="194" text-anchor="middle" font-size="11.5" fill="#f3d9b5">Migrations 0001–0007</text>
+            <text x="985" y="194" text-anchor="middle" font-size="11.5" fill="#f3d9b5">Migrations 0001–0008</text>
 
             <rect x="896" y="268" width="178" height="86" rx="14" fill="#ffffff" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4" />
             <text x="985" y="304" text-anchor="middle" font-size="15" font-weight="800" fill="#4c1111">Meta WhatsApp</text>
@@ -784,9 +784,9 @@
       </section>
 
       <!-- SLIDE 6: AWS EC2 DEPLOYMENT -->
-      <section class="slide" data-notes="1:50–2:25 (35s) · For cloud deployment, we hosted Baraat on AWS EC2 using a t3.micro Free Tier instance running Amazon Linux in ap-south-1, Mumbai — keeping latency low for users in India. Because a compiled Rust binary paired with SQLite and a static React build uses very little memory, it runs comfortably on a t3.micro. Public HTTPS traffic is routed through an ngrok tunnel directly to the instance, giving us an instant shareable link without managing DNS or SSL certificates during demo deployment.">
+      <section class="slide" data-notes="2:00–2:35 (35s, incl. Slide 5) · For deployment, Baraat runs on a single AWS EC2 t3.micro Free Tier instance with Amazon Linux in ap-south-1, Mumbai. Nginx serves the static React PWA build and reverse-proxies /api/ to the compiled Rust binary managed by systemd, with HTTPS terminated via ngrok so Service Workers work cleanly.">
         <span class="eyebrow">AWS Deployment</span>
-        <h2>Deployed on AWS EC2 with <code>ngrok</code></h2>
+        <h2>AWS EC2 + Nginx + <code>systemd</code></h2>
         <p class="subtitle">Low-cost, low-latency hosting tailored for a compiled Rust + SQLite workload.</p>
         <div class="diagram-box">
           <svg viewBox="0 0 1120 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AWS EC2 and ngrok deployment diagram">
@@ -821,10 +821,10 @@
 
             <!-- Services inside EC2 -->
             <rect x="606" y="116" width="198" height="138" rx="11" fill="#7f1d1d" />
-            <text x="705" y="152" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">Baraat App</text>
-            <text x="705" y="176" text-anchor="middle" font-size="12.5" fill="#ffedd5">Rust + Actix Web 4</text>
-            <text x="705" y="196" text-anchor="middle" font-size="12" fill="#f3d9b5">React / Vite Frontend</text>
-            <text x="705" y="220" text-anchor="middle" font-size="11.5" fill="#ffedd5">.env · JWT_SECRET</text>
+            <text x="705" y="148" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">Nginx + systemd</text>
+            <text x="705" y="172" text-anchor="middle" font-size="12" fill="#ffedd5">Static PWA (/var/www/baraat)</text>
+            <text x="705" y="194" text-anchor="middle" font-size="12" fill="#f3d9b5">/api → Rust (Actix Web 4)</text>
+            <text x="705" y="218" text-anchor="middle" font-size="11.5" fill="#ffedd5">no-cache sw.js · JWT_SECRET</text>
 
             <rect x="844" y="116" width="198" height="138" rx="11" fill="#ffedd5" stroke="#c85d12" stroke-width="2" />
             <text x="943" y="152" text-anchor="middle" font-size="16" font-weight="800" fill="#4c1111">SQLite Storage</text>
@@ -845,31 +845,31 @@
         <div class="meta-strip">
           <div class="meta-chip"><div class="k">Compute</div><div class="v">EC2 t3.micro (Free Tier)</div></div>
           <div class="meta-chip"><div class="k">Region</div><div class="v">ap-south-1 (Mumbai)</div></div>
-          <div class="meta-chip"><div class="k">Operating System</div><div class="v">Amazon Linux</div></div>
-          <div class="meta-chip"><div class="k">Public Access</div><div class="v">ngrok HTTPS Tunnel</div></div>
+          <div class="meta-chip"><div class="k">Process &amp; Proxy</div><div class="v">Nginx + systemd</div></div>
+          <div class="meta-chip"><div class="k">HTTPS Tunnel</div><div class="v">ngrok (PWA-ready)</div></div>
         </div>
       </section>
 
       <!-- SLIDE 7: WRAP-UP -->
-      <section class="slide hero" data-notes="2:25–2:45 (20s) · To recap: Baraat pairs a domain-first shaadi planner with a lightweight Rust and React architecture, deployed cleanly on AWS EC2 with ngrok. Thanks for watching! [HOLD 2 seconds before stopping recording]">
+      <section class="slide hero" data-notes="2:35–2:50 (15s) · Baraat makes winter shaadi season calmer for families and easier for every guest — built cleanly with Rust, React, offline PWA sync, and AWS EC2. Thanks for watching! [HOLD 2 seconds before stopping recording]">
         <div class="decor-ring"></div>
         <span class="eyebrow">Summary</span>
-        <h2>Built for Real <em>Shaadis</em>. Ready on AWS.</h2>
+        <h2>Built for Winter <em>Shaadis</em>. Ready on AWS.</h2>
         <div class="summary-grid">
           <div class="summary-card">
             <div class="num">01 · Project</div>
             <h3>Domain-First Design</h3>
-            <p>Multi-event schedules, 10 cultural packs, household-first RSVPs, dietary rollups, checklists &amp; room allocation.</p>
+            <p>Multi-event schedules, 10 cultural packs, household-first RSVPs, dietary rollups, checklists &amp; offline day-of check-in.</p>
           </div>
           <div class="summary-card">
             <div class="num">02 · Architecture</div>
-            <h3>Rust + React + SQLite</h3>
-            <p>Actix Web 4 + SQLx 0.8 backend paired with React 19, TanStack Router &amp; Tailwind v4 — dual JWT / token auth.</p>
+            <h3>Rust + React PWA + SQLite</h3>
+            <p>Actix Web 4 + SQLx 0.8 (8 migrations) with React 19, TanStack Router, IndexedDB sync &amp; dual JWT / token auth.</p>
           </div>
           <div class="summary-card">
             <div class="num">03 · Cloud</div>
-            <h3>AWS EC2 + ngrok</h3>
-            <p>Free Tier <code>t3.micro</code> on Amazon Linux in <code>ap-south-1</code> (Mumbai) with instant HTTPS tunneling via <code>ngrok</code>.</p>
+            <h3>AWS EC2 + Nginx</h3>
+            <p>Free Tier <code>t3.micro</code> on Amazon Linux in <code>ap-south-1</code> (Mumbai) with <code>systemd</code>, Nginx &amp; HTTPS via <code>ngrok</code>.</p>
           </div>
         </div>
         <div class="pill-row">

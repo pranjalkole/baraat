@@ -1,6 +1,6 @@
 # Baraat — Demo Video Storyboard & Recording Checklist (App-First Cut)
 
-Target duration: **2:50** (strictly under **3:00**) · Live app time: **1:30** (`0:25 – 1:55`) · Format: **1920×1080 (16:9), 30 fps**
+Target duration: **2:50** (strictly under **3:00**) · Live app time: **1:35** (`0:25 – 2:00`) · Format: **1920×1080 (16:9), 30 fps**
 
 ---
 
@@ -11,8 +11,8 @@ Target duration: **2:50** (strictly under **3:00**) · Live app time: **1:30** (
 | 1 | `0:00 – 0:25` | 25s | **Slide 1 → Slide 2** (`slides.html`) | Branded *Baraat* title card → 3 problem cards (*Multi-Day Schedules*, *Household-First Invites*, *WhatsApp-First Guests*) | Who it's for & why peak winter *shaadi* season (Nov–Feb) breaks generic planners |
 | 2 | `0:25 – 0:55` | 30s | **Live App** (tab 2) | Login → Click **New Wedding** → Pick a Dec winter date → Pick **Punjabi Sikh** → Create → Open **Events** → Apply **Gujarati** template | Seeded events & checklists, fusion template composition |
 | 3 | `0:55 – 1:30` | 35s | **Live App** (tab 2 → tab 3) | **Guests & RSVPs** → Import `test-data/guest-import/guests-messy-headers.csv` → Copy personal `/rsvp/:token` link → Open in tab 3 → Mark Attending, select Jain/allergy, fill flight arrival → Save | Client-side CSV/XLSX import + dedupe, zero-login WhatsApp-friendly guest RSVP |
-| 4 | `1:30 – 1:55` | 25s | **Live App** (tab 2) | Switch to **Overview** (live headcounts) → flash **Catering** dietary table → flash **Hospitality** rooms | Real-time rollups, catering & room allocation |
-| 5 | `1:55 – 2:35` | 40s | **Slide 5 → Slide 6** (`slides.html`) | Architecture diagram (JWT vs. `/rsvp/:token`, template registry, SQLite) → AWS EC2 `t3.micro` (`ap-south-1`, Mumbai) with **Nginx** reverse proxy + `systemd` | Stack rationale & reproducible AWS deployment (`deploy/nginx.conf`, `deploy/baraat.service`) |
+| 4 | `1:30 – 2:00` | 30s | **Live App** (tab 2) | **Overview** (live headcounts) → flash **Catering** → open **Hospitality** → show **Save for Offline** chip, toggle Offline, check in a family (**Pending sync** badge), toggle back Online to auto-sync | Real-time rollups, room allocation & offline PWA day-of check-in |
+| 5 | `2:00 – 2:35` | 35s | **Slide 5 → Slide 6** (`slides.html`) | Architecture diagram (8 migrations, JWT vs. `/rsvp/:token`, template registry, SQLite) → AWS EC2 `t3.micro` (`ap-south-1`, Mumbai) with **Nginx** reverse proxy + `systemd` + HTTPS via `ngrok` | Stack rationale & reproducible AWS deployment (`deploy/nginx.conf`, `deploy/baraat.service`) |
 | 6 | `2:35 – 2:50` | 15s | **Slide 7** (`slides.html`) | Summary strip + closing line | Quick recap & thank you |
 
 ---

@@ -1,8 +1,8 @@
 # Baraat — Demo Video Narration Script (App-First Cut)
 
 - **Target runtime:** `2:50` (hard cap: `3:00`)
-- **Live working app screen time:** `1:30` (`0:25 – 1:55`)
-- **Spoken pace:** ~135 words/minute (~380 spoken words)
+- **Live working app screen time:** `1:35` (`0:25 – 2:00`)
+- **Spoken pace:** ~135 words/minute (~385 spoken words)
 - **Format:** Read the quoted narration naturally. Bracketed lines (`[LIVE APP]`, `[SLIDE]`, `[PAUSE]`) are visual cues — **do not read them aloud**.
 
 ---
@@ -31,19 +31,23 @@ Next, I import a messy guest spreadsheet — Baraat parses CSV and Excel right i
 
 ---
 
-### [LIVE APP 3 — Live Rollups & Hospitality] · `1:30 – 1:55` (25s)
+### [LIVE APP 3 — Live Rollups & Offline PWA Check-In] · `1:30 – 2:00` (30s)
 
-Back in the organizer dashboard, everything updates live. **Overview** and **Catering** roll up adult, kid, Jain, and allergy counts per event, and **Hospitality** lets us assign out-of-town families to hotel rooms.
+Back in the organizer dashboard, everything updates live. **Overview** and **Catering** roll up adult, kid, Jain, and allergy counts per event, and **Hospitality** lets us assign families to hotel rooms.
+
+`[TOGGLE OFFLINE IN DEVTOOLS OR NOTE SAVED SNAPSHOT → CHECK IN A HOUSEHOLD]`
+
+Even better for low-signal wedding venues: Baraat is an **installable offline PWA**. With a saved snapshot in IndexedDB, check-in desks keep marking arrivals offline with **Pending sync** badges — and automatically delta-sync when connectivity returns.
 
 `[SWITCH TO SLIDES → SLIDE 5]`
 
 ---
 
-### [SLIDE 5 & 6 — Architecture & AWS EC2 + Nginx] · `1:55 – 2:35` (40s)
+### [SLIDE 5 & 6 — Architecture & AWS EC2 + Nginx] · `2:00 – 2:35` (35s)
 
-Under the hood, Baraat uses **Rust** with **Actix Web 4**, **SQLite** via **SQLx** with seven embedded migrations, **Argon2** and **JWT** auth for organizers, and unguessable tokens for guests — paired with a **React 19**, **TypeScript**, and **Tailwind v4** frontend.
+Under the hood, Baraat uses **Rust** with **Actix Web 4**, **SQLite** via **SQLx** with eight embedded migrations, **Argon2** and **JWT** auth for organizers, and unguessable tokens for guests — paired with a **React 19**, **TypeScript**, and **Tailwind v4** frontend.
 
-For deployment, it runs on a single **AWS EC2 `t3.micro` Free Tier** instance running **Amazon Linux** in **`ap-south-1`, Mumbai**. **Nginx** serves the static React build and reverse-proxies `/api/` to the Rust binary managed by **`systemd`** — keeping latency low and memory usage tiny.
+For deployment, it runs on a single **AWS EC2 `t3.micro` Free Tier** instance running **Amazon Linux** in **`ap-south-1`, Mumbai**. **Nginx** serves the static React PWA build and reverse-proxies `/api/` to the Rust binary managed by **`systemd`** — keeping latency low and memory usage tiny.
 
 `[CLICK → SLIDE 7]`
 
@@ -51,7 +55,7 @@ For deployment, it runs on a single **AWS EC2 `t3.micro` Free Tier** instance ru
 
 ### [SLIDE 7 — Wrap-Up] · `2:35 – 2:50` (15s)
 
-Baraat makes winter *shaadi* season calmer for families and easier for every guest — built cleanly with Rust, React, and AWS EC2. Thanks for watching!
+Baraat makes winter *shaadi* season calmer for families and easier for every guest — built cleanly with Rust, React, offline PWA sync, and AWS EC2. Thanks for watching!
 
 `[HOLD 2s → STOP RECORDING]`
 

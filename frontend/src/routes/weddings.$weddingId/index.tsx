@@ -77,7 +77,7 @@ function WeddingOverviewPage() {
       done: hasEvents,
       title: 'Confirm your events',
       desc: hasEvents
-        ? `${summary.events.length} ceremony${summary.events.length === 1 ? '' : 'ies'} scheduled — refine venues, times, and attire notes.`
+        ? `${summary.events.length} ceremon${summary.events.length === 1 ? 'y' : 'ies'} scheduled — refine venues, times, and attire notes.`
         : 'Add events manually or apply a tradition blueprint.',
       to: '/weddings/$weddingId/events' as const,
       cta: hasEvents ? 'Review itinerary' : 'Add events',
