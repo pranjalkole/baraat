@@ -785,24 +785,38 @@ pub async fn save_household(
         if removed_set.contains(d.guest_id.as_str()) {
             continue;
         }
-        let dietary_pref = match d.dietary_pref.as_deref() {
-            Some(raw) => normalize_dietary_pref(Some(raw))?,
-            None => "unspecified".to_string(),
-        };
         let allergies = normalize_allergies(d.allergies.as_deref());
         let dietary_notes = clean_optional_text(d.dietary_notes.as_deref());
-        sqlx::query(
-            "UPDATE guests
-             SET dietary_pref = ?, allergies = ?, dietary_notes = ?
-             WHERE id = ? AND household_id = ?",
-        )
-        .bind(&dietary_pref)
-        .bind(&allergies)
-        .bind(&dietary_notes)
-        .bind(&d.guest_id)
-        .bind(&household_id)
-        .execute(&mut *tx)
-        .await?;
+        match d.dietary_pref.as_deref() {
+            Some(raw) => {
+                let dietary_pref = normalize_dietary_pref(Some(raw))?;
+                sqlx::query(
+                    "UPDATE guests
+                     SET dietary_pref = ?, allergies = ?, dietary_notes = ?
+                     WHERE id = ? AND household_id = ?",
+                )
+                .bind(&dietary_pref)
+                .bind(&allergies)
+                .bind(&dietary_notes)
+                .bind(&d.guest_id)
+                .bind(&household_id)
+                .execute(&mut *tx)
+                .await?;
+            }
+            None => {
+                sqlx::query(
+                    "UPDATE guests
+                     SET allergies = ?, dietary_notes = ?
+                     WHERE id = ? AND household_id = ?",
+                )
+                .bind(&allergies)
+                .bind(&dietary_notes)
+                .bind(&d.guest_id)
+                .bind(&household_id)
+                .execute(&mut *tx)
+                .await?;
+            }
+        }
     }
 
     // 3. Insert newly added guests and seed pending RSVPs for invited events.

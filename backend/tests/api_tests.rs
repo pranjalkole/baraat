@@ -1222,6 +1222,29 @@ async fn test_batch_invites_and_save_household_transaction() {
         .filter(|r| r["guest_id"] == kabir_id)
         .collect();
     assert_eq!(kabir_rsvps.len(), 2);
+
+    // 3. Partial dietary update (dietary_pref omitted) preserves existing preference
+    let req = test::TestRequest::put()
+        .uri(&format!("/api/weddings/{wedding_id}/households/{hh1_id}/save"))
+        .insert_header(("Authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "dietary_updates": [
+                {
+                    "guest_id": rajesh_id,
+                    "allergies": "Tree nuts"
+                }
+            ]
+        }))
+        .to_request();
+    let saved_partial: Value = test::call_and_read_body_json(&app, req).await;
+    let rajesh_partial = saved_partial["guests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|g| g["full_name"] == "Rajesh Sharma")
+        .unwrap();
+    assert_eq!(rajesh_partial["dietary_pref"], "vegetarian");
+    assert_eq!(rajesh_partial["allergies"], "Tree nuts");
 }
 
 #[actix_web::test]
